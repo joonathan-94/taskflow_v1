@@ -227,7 +227,7 @@ const UI = {
             if (!name) return;
             
             await State.addProject({
-                id: 'proj_' + Date.now().toString(36),
+                id: State.newId('proj'),
                 name: name,
                 color: this.nodes.projectColor.value,
                 createdAt: new Date().toISOString()
@@ -267,7 +267,7 @@ const UI = {
             const title = this.nodes.taskSubtaskInput.value.trim();
             if (title) {
                 State.tempSubtasks.push({
-                    id: 'sub_' + Date.now().toString(36),
+                    id: State.newId('sub'),
                     title: title,
                     completed: false
                 });
@@ -291,7 +291,7 @@ const UI = {
             const dueTime = dueTimeEl ? dueTimeEl.value : '';
 
             await State.addTask({
-                id: 'task_' + Date.now().toString(36),
+                id: State.newId('task'),
                 title: title,
                 projectId: this.nodes.taskProject.value || null,
                 priority: this.nodes.taskPriority.value,
@@ -342,7 +342,7 @@ const UI = {
             task.description = this.nodes.editTaskDesc.value;
             task.subtasks = [...State.tempSubtasks];
             
-            await DB.save('tasks', task);
+            await State.saveTask(task);
             this.nodes.modalEditTask.classList.add('u-hidden');
             this.nodes.formEditTask.reset();
             this.renderCurrentView();
@@ -352,7 +352,7 @@ const UI = {
             const title = this.nodes.editSubtaskInput.value.trim();
             if (title) {
                 State.tempSubtasks.push({
-                    id: 'sub_' + Date.now().toString(36),
+                    id: State.newId('sub'),
                     title: title,
                     completed: false
                 });
@@ -395,7 +395,7 @@ const UI = {
                 const subtask = task.subtasks.find(s => s.id === subId);
                 if(subtask) {
                     subtask.completed = e.target.checked;
-                    await DB.save('tasks', task);
+                    await State.saveTask(task);
 
                     const label = e.target.closest('.card-subtask-item');
                     if (subtask.completed) {
@@ -778,10 +778,13 @@ const UI = {
             if (widget) widget.classList.remove('running');
         } else {
             State.activeTimers[id] = setInterval(() => {
-                task.timeSpent = (task.timeSpent || 0) + 1;
+                // Se busca la tarea en cada tick: State puede haber reemplazado el objeto (reordenar, etc.)
+                const current = State.tasks.find(t => t.id === id);
+                if (!current) { clearInterval(State.activeTimers[id]); delete State.activeTimers[id]; return; }
+                current.timeSpent = (current.timeSpent || 0) + 1;
                 const td = document.getElementById(`timer-val-${id}`);
-                if (td) td.innerText = this.formatTime(task.timeSpent);
-                if (task.timeSpent % 5 === 0) State.saveTaskSilently(id);
+                if (td) td.innerText = this.formatTime(current.timeSpent);
+                if (current.timeSpent % 5 === 0) State.saveTaskSilently(id);
             }, 1000);
             btn.innerHTML = "⏸️";
             btn.classList.replace('play', 'pause');
@@ -1535,7 +1538,7 @@ const UI = {
             input.addEventListener('keypress', async (e) => {
                 if (e.key === 'Enter' && input.value.trim()) {
                     await State.addTask({
-                        id: 'task_' + Date.now().toString(36),
+                        id: State.newId('task'),
                         title: input.value.trim(),
                         projectId: null,
                         priority: 'medium',
@@ -1584,7 +1587,7 @@ const UI = {
                 const pendingTasks = State.tasks.filter(t => !t.deleted && t.isForToday && t.status !== 'completed');
                 for (let task of pendingTasks) {
                     task.isForToday = false;
-                    await DB.save('tasks', task);
+                    await State.saveTask(task);
                 }
                 alert("🌙 Ritual de Cierre ejecutado.\n\nTus tareas no terminadas han sido devueltas al Kanban general de forma segura. Has protegido tu tiempo personal.\n\n¡Buen trabajo hoy!");
                 document.querySelector('[data-view="dashboard"]').click();
@@ -2210,7 +2213,7 @@ renderGantt() {
                 }
 
                 // Guardar y redibujar
-                await DB.save('tasks', task);
+                await State.saveTask(task);
                 this.renderGantt(); 
             }
 
@@ -2414,7 +2417,7 @@ drawGanttConnections(tasks) {
                     const task = State.tasks.find(t => t.id === endTask);
                     if (task) {
                         task.dependencyId = startTask;
-                        await DB.save('tasks', task);
+                        await State.saveTask(task);
                         this.renderGantt(); // Repintamos la interfaz (ahora sin perder el scroll)
                     }
                 }
