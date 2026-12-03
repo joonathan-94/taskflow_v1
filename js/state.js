@@ -24,6 +24,12 @@ const State = {
             this.tasks = await DB.getAll('tasks');
         } catch (error) { console.error("Error:", error); }
     },
+    // Restauración: persiste primero y solo entonces actualiza la memoria
+    async replaceAll(tasks, projects) {
+        await DB.replaceAll({ tasks, projects });
+        this.tasks = tasks;
+        this.projects = projects;
+    },
     async addProject(project) { await DB.save('projects', project); this.projects.push(project); },
     async addTask(task) { await DB.save('tasks', task); const i = this.tasks.findIndex(t => t.id === task.id); if (i !== -1) { this.tasks[i] = task; } else { this.tasks.push(task); } },
     

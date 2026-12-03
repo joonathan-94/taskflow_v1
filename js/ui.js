@@ -76,6 +76,25 @@ const UI = {
     // ==========================================
     // UTILIDADES (Tiempo y Markdown)
     // ==========================================
+    // Fecha local en formato YYYY-MM-DD (evita el desfase de toISOString(), que usa UTC)
+    toLocalISODate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    },
+
+    // Interpreta 'YYYY-MM-DD' como medianoche local
+    parseLocalDate(str) {
+        return new Date(`${str}T00:00:00`);
+    },
+
+    // ¿La tarea se completó en el día local indicado (YYYY-MM-DD)?
+    isCompletedOn(task, localDateStr) {
+        return task.status === 'completed' && !!task.completedAt &&
+            this.toLocalISODate(new Date(task.completedAt)) === localDateStr;
+    },
+
     formatTime(secs) {
         const h = Math.floor(secs / 3600).toString().padStart(2, '0');
         const m = Math.floor((secs % 3600) / 60).toString().padStart(2, '0');
@@ -181,7 +200,12 @@ const UI = {
         this.nodes.navProjects.addEventListener('click', (e) => {
             const item = e.target.closest('.nav-item');
             if(!item) return;
+            if (!item.dataset.id) return; // p. ej. el aviso "Sin proyectos aún"
             State.activeProjectId = item.dataset.id;
+            // Dashboard y Mi Día no filtran por proyecto: mostrar el Kanban del proyecto
+            if (State.currentView === 'dashboard' || State.currentView === 'myday') {
+                State.currentView = 'kanban';
+            }
             this.updateActiveNav(item);
             this.renderCurrentView();
         });
@@ -651,30 +675,27 @@ const UI = {
                 if (e.target.files.length) processImportFile(e.target.files[0]);
             });
 
-            const processImportFile = (file) => {
-                if (!file.name.endsWith('.json')) {
+            const processImportFile = async (file) => {
+                if (!file.name.toLowerCase().endsWith('.json')) {
                     alert('Por seguridad, solo se admiten archivos JSON maestros para la restauración.');
                     return;
                 }
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    try {
-                        const importedData = JSON.parse(e.target.result);
-                        if (!importedData.tasks || !Array.isArray(importedData.tasks)) throw new Error('Estructura JSON inválida.');
-                        
-                        // Sobrescribir Base de Datos
-                        State.tasks = importedData.tasks;
-                        if (importedData.projects) State.projects = importedData.projects;
-                        
-                        State.saveToStorage();
-                        alert('¡Base de datos restaurada con éxito! La aplicación se recargará para aplicar los cambios.');
-                        window.location.reload(); // Recargar para limpiar la memoria y redibujar todo
-                    } catch (err) {
-                        alert('Error al leer el archivo. Asegúrate de que sea un respaldo generado por esta aplicación.');
-                        console.error(err);
-                    }
-                };
-                reader.readAsText(file);
+                try {
+                    const importedData = JSON.parse(await file.text());
+                    if (!importedData.tasks || !Array.isArray(importedData.tasks)) throw new Error('Estructura JSON inválida.');
+                    if (importedData.projects && !Array.isArray(importedData.projects)) throw new Error('Estructura JSON inválida.');
+
+                    // Reemplaza los datos en IndexedDB y en memoria
+                    await State.replaceAll(importedData.tasks, importedData.projects || []);
+
+                    alert('¡Base de datos restaurada con éxito! La aplicación se recargará para aplicar los cambios.');
+                    window.location.reload(); // Recargar para limpiar la memoria y redibujar todo
+                } catch (err) {
+                    alert('Error al leer el archivo. Asegúrate de que sea un respaldo generado por esta aplicación.');
+                    console.error(err);
+                } finally {
+                    fileImport.value = ''; // permite re-importar el mismo archivo
+                }
             };
         }
     },
@@ -934,31 +955,31 @@ const UI = {
         });
     },
 
+    // Tabla vista -> título y renderizador
+    VIEWS: {
+        dashboard: { title: 'Centro de Mando',        render: 'renderDashboard' },
+        kanban:    { title: 'Tablero Kanban',         render: 'renderKanban' },
+        list:      { title: 'Lista Densa',            render: 'renderList' },
+        myday:     { title: 'Mi Día',                 render: 'renderMyDay' },
+        gantt:     { title: 'Gantt Global',           render: 'renderGantt' },
+        calendar:  { title: 'Calendario Universal',   render: 'renderCalendar' },
+        graph:     { title: 'Grafo de Conocimiento',  render: 'renderGraph' }
+    },
+
     renderCurrentView() {
+        const view = this.VIEWS[State.currentView];
+
         if (State.activeProjectId) {
             const project = State.projects.find(p => p.id === State.activeProjectId);
             this.nodes.viewTitle.innerText = project ? project.name : "Proyecto";
-            this.nodes.viewSubtitle.innerText = "Tareas de este proyecto";
+            this.nodes.viewSubtitle.innerText = `Tareas de este proyecto · ${view ? view.title : ''}`;
         } else {
-            const viewNames = { kanban: 'Tablero Kanban', list: 'Lista Densa', myday: 'Mi Día', gantt: 'Gantt Global', calendar: 'Calendario Universal', dashboard: 'Centro de Mando' };
-            this.nodes.viewTitle.innerText = viewNames[State.currentView];
+            this.nodes.viewTitle.innerText = view ? view.title : 'Vista';
             this.nodes.viewSubtitle.innerText = State.currentView === 'myday' ? "Tu foco para hoy" : "Vista general de tus tareas";
         }
-        
-        if (State.currentView === 'kanban' || State.currentView === 'myday') {
-            this.renderKanban();
-        } else if (State.currentView === 'myday') {
-            this.renderMyDay(); // <-- CREAMOS EL DESVÍO A LA NUEVA FUNCIÓN
-        }else if (State.currentView === 'list') {
-            this.renderList(); // <-- SPRINT 7.1: Activar la nueva vista 
-        }else if (State.currentView === 'gantt') {
-            this.renderGantt();
-        } else if (State.currentView === 'calendar') {
-            this.renderCalendar(); // Llamada al nuevo motor
-        } else if (State.currentView === 'graph') {
-            this.renderGraph(); // SPRINT 5: Disparar el Grafo
-        } else if (State.currentView === 'dashboard') {
-            this.renderDashboard(); // <-- SPRINT 6.2: Nueva vista
+
+        if (view && typeof this[view.render] === 'function') {
+            this[view.render]();
         } else {
             this.nodes.viewContainer.innerHTML = `<div class="empty-state-view"><p>Vista en construcción.</p></div>`;
         }
@@ -981,13 +1002,11 @@ const UI = {
             const d = new Date(today);
             d.setDate(d.getDate() - i);
             
-            // Ajustar zona horaria local para evitar saltos de día por UTC
-            const tzOffset = d.getTimezoneOffset() * 60000;
-            const localISOTime = (new Date(d.getTime() - tzOffset)).toISOString().slice(0, -1);
-            const dateStr = localISOTime.split('T')[0];
-            
-            // Rastrear la base de datos buscando tareas completadas en esa fecha exacta
-            const completedToday = tasks.filter(t => t.status === 'completed' && t.completedAt && t.completedAt.startsWith(dateStr)).length;
+            // Fecha local (evita saltos de día por UTC)
+            const dateStr = this.toLocalISODate(d);
+
+            // Rastrear la base de datos buscando tareas completadas en esa fecha local exacta
+            const completedToday = tasks.filter(t => this.isCompletedOn(t, dateStr)).length;
             
             // Calcular intensidad lumínica (0 = apagado, 4 = neón máximo)
             let level = 0;
@@ -1803,7 +1822,7 @@ renderGantt() {
                     if (bEnd <= bStart) bEnd = bStart + 1;
 
                     baselineHtml = `<div class="gantt-baseline-bar" style="grid-column: ${bStart} / ${bEnd}; grid-row: ${currentRow};"></div>`;
-                    if (new Date(task.startDate) > new Date(task.baselineStartDate)) delayedClass = 'is-delayed';
+                    if (this.parseLocalDate(task.startDate) > this.parseLocalDate(task.baselineStartDate)) delayedClass = 'is-delayed';
                 }
 
                 let percent = 0;
@@ -1876,10 +1895,9 @@ renderGantt() {
         for (let i = 6; i >= 0; i--) {
             const d = new Date(today);
             d.setDate(d.getDate() - i);
-            const tzOffset = d.getTimezoneOffset() * 60000;
-            const dateStr = (new Date(d.getTime() - tzOffset)).toISOString().split('T')[0];
-            
-            const compToday = tasks.filter(t => t.status === 'completed' && t.completedAt && t.completedAt.startsWith(dateStr)).length;
+            const dateStr = this.toLocalISODate(d);
+
+            const compToday = tasks.filter(t => this.isCompletedOn(t, dateStr)).length;
             chartData.push({ day: d.toLocaleDateString('es-ES', {weekday:'short'}), value: compToday });
             if (compToday > maxCompletedInDay) maxCompletedInDay = compToday;
         }
@@ -2173,21 +2191,21 @@ renderGantt() {
                     const newDue = new Date(dragState.origDue);
                     newDue.setDate(newDue.getDate() + currentOffsetDays);
                     
-                    task.startDate = newStart.toISOString().split('T')[0];
-                    task.dueDate = newDue.toISOString().split('T')[0];
-                } 
+                    task.startDate = this.toLocalISODate(newStart);
+                    task.dueDate = this.toLocalISODate(newDue);
+                }
                 else if (mode === 'resize-right') {
                     const newDue = new Date(dragState.origDue);
                     newDue.setDate(newDue.getDate() + currentOffsetDays);
-                    if (newDue >= new Date(task.startDate + 'T00:00:00')) {
-                        task.dueDate = newDue.toISOString().split('T')[0];
+                    if (newDue >= this.parseLocalDate(task.startDate)) {
+                        task.dueDate = this.toLocalISODate(newDue);
                     }
-                } 
+                }
                 else if (mode === 'resize-left') {
                     const newStart = new Date(dragState.origStart);
                     newStart.setDate(newStart.getDate() + currentOffsetDays);
-                    if (newStart <= new Date(task.dueDate + 'T00:00:00')) {
-                        task.startDate = newStart.toISOString().split('T')[0];
+                    if (newStart <= this.parseLocalDate(task.dueDate)) {
+                        task.startDate = this.toLocalISODate(newStart);
                     }
                 }
 
@@ -2475,13 +2493,8 @@ drawGanttConnections(tasks) {
         btn.classList.toggle('active');
         const isEnabled = btn.classList.contains('active');
         
-        if (isEnabled) {
-            console.log("Ruta Crítica activada: Analizando dependencias...");
-            // Aquí inyectaremos la lógica de la Fase 6 más adelante
-            this.nodes.viewContainer.classList.add('critical-path-mode');
-        } else {
-            this.nodes.viewContainer.classList.remove('critical-path-mode');
-        }
+        // Resalta (vía CSS) las barras con dependencias
+        this.nodes.viewContainer.classList.toggle('critical-path-mode', isEnabled);
     },
 
     // ==========================================

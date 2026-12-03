@@ -59,6 +59,22 @@ const DB = {
         });
     },
 
+    // Reemplaza el contenido completo de varios stores en UNA sola transacción (atómico)
+    replaceAll(data) {
+        const storeNames = Object.keys(data);
+        return new Promise((resolve, reject) => {
+            const transaction = this.instance.transaction(storeNames, 'readwrite');
+            storeNames.forEach(name => {
+                const store = transaction.objectStore(name);
+                store.clear();
+                data[name].forEach(item => store.put(item));
+            });
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+    },
+
     // Método genérico para eliminar un registro
     delete(storeName, id) {
         return new Promise((resolve, reject) => {
