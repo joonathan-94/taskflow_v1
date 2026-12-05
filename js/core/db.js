@@ -1,9 +1,9 @@
-// js/db.js
+// js/core/db.js
 // Capa de persistencia sobre IndexedDB. Todas las operaciones devuelven Promesas
 // y resuelven cuando la TRANSACCIÓN termina (oncomplete), no cuando termina la
 // petición individual: así se garantiza que el dato quedó escrito en disco.
 
-const DB = {
+export const DB = {
     dbName: 'TaskFlowDB_v3',
     version: 1,
     instance: null,

@@ -1,73 +1,74 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="TaskFlow: gestor local de proyectos, tareas y productividad personal.">
     <title>TaskFlow Pro v3.0 - Enterprise</title>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;500&family=Inter:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2300a3ff'/%3E%3Cpath d='M28 52l15 15 30-34' fill='none' stroke='white' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <!-- Aplica el tema guardado ANTES de pintar (evita el parpadeo oscuro -> claro) -->
+    <script>
+        try { if (localStorage.getItem('taskflow-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { /* sin almacenamiento */ }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Fuentes opcionales: sin conexión se usan las fuentes del sistema (ver --font-* en CSS) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
+    <script type="module" src="js/main.js"></script>
 </head>
-<body data-theme="dark"> <div class="app-layout">
-        <aside class="sidebar">
+<body>
+    <a class="skip-link" href="#view-container">Saltar al contenido</a>
+
+    <div class="app-layout">
+        <aside class="sidebar" aria-label="Navegación principal">
             <div class="sidebar-header">
                 <h2>TaskFlow <span class="badge-pro">v3</span></h2>
             </div>
 
-            <div class="sidebar-section">
-                <h3 class="section-title">Vistas Globales</h3>
+            <nav class="sidebar-section" aria-labelledby="nav-views-title">
+                <h3 class="section-title" id="nav-views-title">Vistas Globales</h3>
                 <ul class="nav-list" id="nav-views">
-                    <li class="nav-item active" data-view="dashboard">🏠 Centro de Mando</li>
-
-                    <li class="nav-item" data-view="kanban">📊 Tablero Kanban</li>
-                    <li class="nav-item" data-view="list">📑 Lista Densa</li>
-                    <li class="nav-item" data-view="myday">☀️ Mi Día</li>
-                    <li class="nav-item" data-view="gantt">🗓️ Gantt Global</li>
-                    <li class="nav-item" data-view="calendar">📅 Calendario Universal</li>
-                    <!-- SPRINT 5: Nueva vista de Grafo -->
-                    <li class="nav-item" data-view="graph">🌌 Grafo de Conocimiento</li>
-                    <li class="nav-item" id="btn-open-config" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px;">⚙️ Datos y Respaldo</li>
-
+                    <li><button type="button" class="nav-item active" data-view="dashboard" aria-current="page">🏠 Centro de Mando</button></li>
+                    <li><button type="button" class="nav-item" data-view="kanban">📊 Tablero Kanban</button></li>
+                    <li><button type="button" class="nav-item" data-view="list">📑 Lista Densa</button></li>
+                    <li><button type="button" class="nav-item" data-view="myday">☀️ Mi Día</button></li>
+                    <li><button type="button" class="nav-item" data-view="gantt">🗓️ Gantt Global</button></li>
+                    <li><button type="button" class="nav-item" data-view="calendar">📅 Calendario Universal</button></li>
+                    <li><button type="button" class="nav-item" data-view="graph">🌌 Grafo de Conocimiento</button></li>
+                    <li class="nav-separator"><button type="button" class="nav-item" id="btn-open-config">⚙️ Datos y Respaldo</button></li>
                 </ul>
-            </div>
+            </nav>
 
-            <div class="sidebar-section flex-grow">
+            <nav class="sidebar-section flex-grow" aria-labelledby="nav-projects-title">
                 <div class="section-header">
-                    <h3 class="section-title">Mis Proyectos</h3>
-                    <button id="btn-new-project" class="btn-icon-small" title="Nuevo Proyecto">+</button>
+                    <h3 class="section-title" id="nav-projects-title">Mis Proyectos</h3>
+                    <button type="button" id="btn-new-project" class="btn-icon-small" title="Nuevo Proyecto" aria-label="Nuevo proyecto">+</button>
                 </div>
-                <ul class="nav-list" id="nav-projects">
-                    <li class="nav-item project-item">
-                        <span class="project-color" style="background: #3b82f6;"></span>
-                        General
-                    </li>
-                </ul>
-            </div>
+                <ul class="nav-list" id="nav-projects"></ul>
+            </nav>
 
             <div class="sidebar-section sidebar-footer">
-                <ul class="nav-list">
-                    <!-- Papelera: sin implementar aún; oculta para no ofrecer un botón que no hace nada -->
-                    <li class="nav-item u-hidden" id="nav-trash">🗑️ Papelera</li>
-                    <li class="nav-item" id="btn-theme-toggle">🌙 Cambiar Tema</li>
-                </ul>
+                <button type="button" class="nav-item" id="btn-theme-toggle">☀️ Cambiar Tema</button>
             </div>
         </aside>
 
         <main class="main-content">
             <header class="topbar">
                 <div class="topbar-left">
-                    <h1 id="current-view-title">Tablero General</h1>
-                    <p id="current-view-subtitle">Gestiona todas tus tareas activas</p>
+                    <h1 id="current-view-title">Centro de Mando</h1>
+                    <p id="current-view-subtitle">Vista general de tus tareas</p>
                 </div>
                 <div class="topbar-actions">
                     <div class="search-box">
-                        <span>🔍</span>
-                        <input type="text" id="global-search" placeholder="Buscar comando o tarea (/)...">
+                        <span aria-hidden="true">🔍</span>
+                        <input type="search" id="global-search" placeholder="Buscar comando o tarea (/)..." aria-label="Buscar tareas o comandos (atajo: / o Ctrl+K)" autocomplete="off">
                     </div>
-                    <button id="btn-new-task" class="btn-primary"><span>+</span> Nueva Tarea</button>
+                    <button type="button" id="btn-new-task" class="btn-primary"><span aria-hidden="true">+</span> Nueva Tarea</button>
                 </div>
             </header>
 
-            <div id="view-container" class="view-container">
+            <div id="view-container" class="view-container" tabindex="-1">
                 <div class="empty-state-view">
                     <p>El motor de la aplicación se está inicializando...</p>
                 </div>
@@ -75,15 +76,16 @@
         </main>
     </div>
 
-    <div id="modal-new-project" class="modal-overlay u-hidden">
+    <!-- ============ Modal: Nuevo Proyecto ============ -->
+    <div id="modal-new-project" class="modal-overlay u-hidden" role="dialog" aria-modal="true" aria-labelledby="project-modal-title" aria-hidden="true">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>📁 Nuevo Proyecto</h3>
+                <h3 id="project-modal-title">📁 Nuevo Proyecto</h3>
             </div>
             <form id="form-new-project">
                 <div class="form-group">
                     <label for="project-name">Nombre del Proyecto</label>
-                    <input type="text" id="project-name" placeholder="Ej. Portafolio Web" required autocomplete="off">
+                    <input type="text" id="project-name" placeholder="Ej. Portafolio Web" required maxlength="60" autocomplete="off">
                 </div>
                 <div class="form-group">
                     <label for="project-color">Color Identificador</label>
@@ -100,21 +102,23 @@
         </div>
     </div>
 
-    <div id="modal-new-task" class="modal-overlay u-hidden">
+    <!-- ============ Modal: Tarea (crear / editar) ============ -->
+    <div id="modal-task" class="modal-overlay u-hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" aria-hidden="true">
         <div class="modal-content form-modal-content glass-panel">
-            <div class="modal-header"><h3>✨ Nueva Tarea</h3></div>
-            <form id="form-new-task">
+            <div class="modal-header"><h3 id="task-modal-title">✨ Nueva Tarea</h3></div>
+            <form id="form-task">
+                <input type="hidden" id="task-id">
                 <div class="form-group">
-                    <label>Título de la Tarea</label>
-                    <input type="text" id="task-title" required class="glass-input" placeholder="Ej. Alta de cliente en sistemas">
+                    <label for="task-title">Título de la Tarea</label>
+                    <input type="text" id="task-title" required maxlength="200" class="glass-input" placeholder="Ej. Alta de cliente en sistemas" autocomplete="off">
                 </div>
                 <div class="form-row">
-                    <div class="form-group" style="flex: 1;">
-                        <label>Proyecto (Opcional)</label>
-                        <select id="task-project" class="glass-input"><option value="">Ninguno</option></select>
+                    <div class="form-group">
+                        <label for="task-project">Proyecto (Opcional)</label>
+                        <select id="task-project" class="glass-input"></select>
                     </div>
-                    <div class="form-group" style="flex: 1;">
-                        <label>Prioridad</label>
+                    <div class="form-group">
+                        <label for="task-priority">Prioridad</label>
                         <select id="task-priority" class="glass-input">
                             <option value="low">Baja</option>
                             <option value="medium" selected>Media</option>
@@ -123,35 +127,35 @@
                     </div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group" style="flex: 1;">
-                        <label>Inicio</label>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="date" id="task-start" class="glass-input" style="flex: 2;">
-                            <input type="time" id="task-start-time" class="glass-input" style="flex: 1;">
+                    <div class="form-group">
+                        <label for="task-start">Inicio</label>
+                        <div class="date-time-pair">
+                            <input type="date" id="task-start" class="glass-input">
+                            <input type="time" id="task-start-time" class="glass-input" aria-label="Hora de inicio">
                         </div>
                     </div>
-                    <div class="form-group" style="flex: 1;">
-                        <label>Vencimiento</label>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="date" id="task-due" class="glass-input" style="flex: 2;">
-                            <input type="time" id="task-due-time" class="glass-input" style="flex: 1;">
+                    <div class="form-group">
+                        <label for="task-due">Vencimiento</label>
+                        <div class="date-time-pair">
+                            <input type="date" id="task-due" class="glass-input">
+                            <input type="time" id="task-due-time" class="glass-input" aria-label="Hora de vencimiento">
                         </div>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Bloqueada por (Dependencia)</label>
-                    <select id="task-dependency" class="glass-input"><option value="">Sin bloqueos</option></select>
+                    <label for="task-dependency">Bloqueada por (Dependencia)</label>
+                    <select id="task-dependency" class="glass-input"></select>
                 </div>
-                
+
                 <div class="form-group">
-                    <label>Descripción</label>
-                    <div class="markdown-toolbar">
-                        <button type="button" data-md="bold" title="Negrita"><b>B</b></button>
-                        <button type="button" data-md="italic" title="Cursiva"><i>I</i></button>
+                    <label for="task-desc">Descripción</label>
+                    <div class="markdown-toolbar" role="toolbar" aria-label="Formato Markdown">
+                        <button type="button" data-md="bold" title="Negrita" aria-label="Negrita"><b>B</b></button>
+                        <button type="button" data-md="italic" title="Cursiva" aria-label="Cursiva"><i>I</i></button>
                         <button type="button" data-md="ul" title="Lista Viñetas">• UL</button>
                         <button type="button" data-md="ol" title="Lista Numérica">1. OL</button>
-                        <div class="md-divider"></div>
-                        <button type="button" data-md="code" title="Código Inline">&lt;/&gt;</button>
+                        <div class="md-divider" aria-hidden="true"></div>
+                        <button type="button" data-md="code" title="Código Inline" aria-label="Código inline">&lt;/&gt;</button>
                         <button type="button" data-md="sql" title="Bloque SQL">SQL</button>
                         <button type="button" data-md="js" title="Bloque JS">JS</button>
                         <button type="button" data-md="html" title="Bloque HTML">HTML</button>
@@ -161,132 +165,57 @@
                 </div>
 
                 <div class="checklist-module">
-                    <label>Pasos a seguir (Checklist)</label>
-                    <div class="form-row" style="margin-bottom: 10px;">
-                        <input type="text" id="task-subtask-input" placeholder="Añadir nuevo paso..." class="glass-input" style="flex: 1;">
-                        <button type="button" id="btn-add-new-subtask" class="btn-secondary">Añadir</button>
-                    </div>
-                    <ul id="task-subtasks-list" class="subtasks-container custom-scroll"></ul>
-                </div>
-                <div class="form-actions" style="margin-top: 25px;">
-                    <button type="button" id="btn-cancel-task" class="btn-cancel">Cancelar</button>
-                    <button type="submit" class="btn-primary">💾 Guardar Tarea</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <div id="modal-edit-task" class="modal-overlay u-hidden">
-        <div class="modal-content form-modal-content glass-panel">
-            <div class="modal-header"><h3>✏️ Editar Tarea</h3></div>
-            <form id="form-edit-task">
-                <input type="hidden" id="edit-task-id">
-                <div class="form-group">
-                    <label>Título de la Tarea</label>
-                    <input type="text" id="edit-task-title" required class="glass-input">
-                </div>
-                <div class="form-row">
-                    <div class="form-group" style="flex: 1;">
-                        <label>Proyecto</label>
-                        <select id="edit-task-project" class="glass-input"><option value="">Ninguno</option></select>
-                    </div>
-                    <div class="form-group" style="flex: 1;">
-                        <label>Prioridad</label>
-                        <select id="edit-task-priority" class="glass-input">
-                            <option value="low">Baja</option>
-                            <option value="medium">Media</option>
-                            <option value="high">Alta 🔥</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group" style="flex: 1;">
-                        <label>Inicio</label>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="date" id="edit-task-start" class="glass-input" style="flex: 2;">
-                            <input type="time" id="edit-task-start-time" class="glass-input" style="flex: 1;">
-                        </div>
-                    </div>
-                    <div class="form-group" style="flex: 1;">
-                        <label>Vencimiento</label>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="date" id="edit-task-due" class="glass-input" style="flex: 2;">
-                            <input type="time" id="edit-task-due-time" class="glass-input" style="flex: 1;">
-                        </div>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Bloqueada por (Dependencia)</label>
-                    <select id="edit-task-dependency" class="glass-input"><option value="">Sin bloqueos</option></select>
-                </div>
-
-                <div class="form-group">
-                    <label>Descripción</label>
-                    <div class="markdown-toolbar">
-                        <button type="button" data-md="bold" title="Negrita"><b>B</b></button>
-                        <button type="button" data-md="italic" title="Cursiva"><i>I</i></button>
-                        <button type="button" data-md="ul" title="Lista Viñetas">• UL</button>
-                        <button type="button" data-md="ol" title="Lista Numérica">1. OL</button>
-                        <div class="md-divider"></div>
-                        <button type="button" data-md="code" title="Código Inline">&lt;/&gt;</button>
-                        <button type="button" data-md="sql" title="Bloque SQL">SQL</button>
-                        <button type="button" data-md="js" title="Bloque JS">JS</button>
-                        <button type="button" data-md="html" title="Bloque HTML">HTML</button>
-                        <button type="button" data-md="css" title="Bloque CSS">CSS</button>
-                    </div>
-                    <textarea id="edit-task-desc" rows="3" placeholder="Añade detalles..." class="glass-input"></textarea>
-                </div>
-
-                <div class="checklist-module">
-                    <label>Pasos a seguir (Checklist)</label>
-                    <div class="form-row" style="margin-bottom: 10px;">
-                        <input type="text" id="edit-subtask-input" placeholder="Añadir nuevo paso..." class="glass-input" style="flex: 1;">
+                    <label for="task-subtask-input">Pasos a seguir (Checklist)</label>
+                    <div class="form-row form-row--inline">
+                        <input type="text" id="task-subtask-input" placeholder="Añadir nuevo paso y presiona Enter..." class="glass-input" maxlength="200" autocomplete="off">
                         <button type="button" id="btn-add-subtask" class="btn-secondary">Añadir</button>
                     </div>
-                    <ul id="edit-subtasks-list" class="subtasks-container custom-scroll"></ul>
+                    <ul id="task-subtasks-list" class="subtasks-container custom-scroll" aria-label="Pasos de la tarea"></ul>
                 </div>
-                <div class="form-actions" style="margin-top: 25px;">
-                    <button type="button" id="btn-cancel-edit" class="btn-cancel">Cancelar</button>
-                    <button type="submit" class="btn-primary">💾 Guardar Cambios</button>
+                <div class="form-actions">
+                    <button type="button" id="btn-cancel-task" class="btn-cancel">Cancelar</button>
+                    <button type="submit" id="btn-submit-task" class="btn-primary">💾 Guardar Tarea</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div id="deep-work-modal" class="modal-overlay u-hidden deep-work-overlay">
-        <button id="btn-close-dw" class="close-dw-btn" title="Cerrar Focus">✖</button>
+    <!-- ============ Deep Work HUD (Pomodoro) ============ -->
+    <div id="deep-work-modal" class="modal-overlay u-hidden deep-work-overlay" role="dialog" aria-modal="true" aria-labelledby="dw-task-title" aria-hidden="true" data-backdrop-close="false">
+        <button type="button" id="btn-close-dw" class="close-dw-btn" title="Cerrar Focus" aria-label="Cerrar modo enfoque">✖</button>
         <div class="dw-content-wrapper">
             <h2 id="dw-task-title" class="dw-title">Enfoque Máximo</h2>
             <p id="dw-status-text" class="dw-status">MODO ENFOQUE</p>
             <p id="dw-session-count" class="dw-session-info">Sesión 1/4</p>
-            
+
             <div class="timer-ring-container">
-                <svg class="progress-ring" width="300" height="300">
-                    <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.1)" stroke-width="12" fill="transparent" r="140" cx="150" cy="150"/>
-                    <circle id="dw-progress-circle" class="progress-ring__circle" stroke="#8b5cf6" stroke-width="12" fill="transparent" r="140" cx="150" cy="150"/>
+                <svg class="progress-ring" width="300" height="300" aria-hidden="true">
+                    <circle class="progress-ring__circle-bg" stroke-width="12" fill="transparent" r="140" cx="150" cy="150"/>
+                    <circle id="dw-progress-circle" class="progress-ring__circle" stroke-width="12" fill="transparent" r="140" cx="150" cy="150"/>
                 </svg>
-                <div class="dw-timer-display" id="dw-timer">25:00</div>
+                <div class="dw-timer-display" id="dw-timer" role="timer" aria-live="off">25:00</div>
             </div>
 
-            <div class="dw-controls form-actions">
-                <button id="btn-dw-start" class="btn-primary dw-btn">▶️ Iniciar</button>
-                <button id="btn-dw-pause" class="btn-cancel dw-btn u-hidden">⏸️ Pausar</button>
-                <button id="btn-dw-resume" class="btn-primary dw-btn u-hidden">▶️ Retomar</button>
-                <button id="btn-dw-break" class="btn-secondary dw-btn">☕ Descanso</button>
-                <button id="btn-dw-back-focus" class="btn-primary dw-btn u-hidden">🎯 Volver</button>
+            <div class="dw-controls">
+                <button type="button" id="btn-dw-start" class="btn-primary dw-btn">▶️ Iniciar</button>
+                <button type="button" id="btn-dw-pause" class="btn-cancel dw-btn u-hidden">⏸️ Pausar</button>
+                <button type="button" id="btn-dw-resume" class="btn-primary dw-btn u-hidden">▶️ Retomar</button>
+                <button type="button" id="btn-dw-break" class="btn-secondary dw-btn">☕ Descanso</button>
+                <button type="button" id="btn-dw-back-focus" class="btn-primary dw-btn u-hidden">🎯 Volver</button>
             </div>
         </div>
     </div>
 
-    <div id="command-palette-overlay" class="modal-overlay u-hidden" style="align-items: flex-start; padding-top: 15vh;">
+    <!-- ============ Command Palette (Ctrl + K) ============ -->
+    <div id="command-palette-overlay" class="modal-overlay modal-overlay--top u-hidden" role="dialog" aria-modal="true" aria-label="Paleta de comandos" aria-hidden="true">
         <div class="command-palette glass-panel">
             <div class="cmd-input-wrapper">
-                <span style="font-size: 1.2rem; opacity: 0.7;">⚡</span>
-                <input type="text" id="cmd-input" placeholder="Busca tareas, proyectos o escribe '>' para vistas..." autocomplete="off">
+                <span class="cmd-input-icon" aria-hidden="true">⚡</span>
+                <input type="text" id="cmd-input" placeholder="Busca tareas, proyectos o escribe '>' para vistas..." autocomplete="off"
+                       role="combobox" aria-expanded="true" aria-controls="cmd-results" aria-autocomplete="list" aria-label="Buscar">
             </div>
-            <ul id="cmd-results" class="cmd-results custom-scroll">
-                </ul>
-            <div class="cmd-footer">
+            <ul id="cmd-results" class="cmd-results custom-scroll" role="listbox" aria-label="Resultados"></ul>
+            <div class="cmd-footer" aria-hidden="true">
                 <span><kbd>↑</kbd> <kbd>↓</kbd> Navegar</span>
                 <span><kbd>↵</kbd> Abrir</span>
                 <span><kbd>Esc</kbd> Cerrar</span>
@@ -294,54 +223,48 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         SPRINT 4.2: SCRATCHPAD DIARIO
-         ========================================== -->
-    <div id="scratchpad-panel" class="scratchpad-panel">
+    <!-- ============ Scratchpad diario (Alt + N) ============ -->
+    <aside id="scratchpad-panel" class="scratchpad-panel" aria-label="Notas rápidas" aria-hidden="true">
         <div class="scratchpad-header">
             <h3>📝 Scratchpad</h3>
-            <button id="btn-close-scratchpad" class="btn-icon-small" title="Cerrar (Alt+N)">✖</button>
+            <button type="button" id="btn-close-scratchpad" class="btn-icon-small" title="Cerrar (Alt+N)" aria-label="Cerrar notas rápidas">✖</button>
         </div>
-        <textarea id="scratchpad-text" placeholder="Escribe tus ideas rápidas aquí... Se guardan automáticamente. Presiona Alt+N para cerrar."></textarea>
-    </div>
+        <textarea id="scratchpad-text" aria-label="Notas rápidas" placeholder="Escribe tus ideas rápidas aquí... Se guardan automáticamente. Presiona Alt+N para cerrar."></textarea>
+    </aside>
 
-    <div id="data-modal-overlay" class="modal-overlay u-hidden">
-        <div class="modal glass-panel" style="max-width: 600px;">
-            <div class="modal-header">
-                <h2>⚙️ Centro de Datos y Respaldo</h2>
-                <button id="btn-close-data" class="btn-icon">✖</button>
+    <!-- ============ Centro de Datos y Respaldo ============ -->
+    <div id="data-modal-overlay" class="modal-overlay u-hidden" role="dialog" aria-modal="true" aria-labelledby="data-modal-title" aria-hidden="true">
+        <div class="modal modal--data glass-panel">
+            <div class="modal-header modal-header--split">
+                <h2 id="data-modal-title">⚙️ Centro de Datos y Respaldo</h2>
+                <button type="button" id="btn-close-data" class="btn-icon" aria-label="Cerrar">✖</button>
             </div>
             <div class="modal-body">
-                <div style="margin-bottom: 25px;">
-                    <h3 style="font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">1. Exportar (Salida de Datos)</h3>
-                    <p style="font-size: 0.85rem; margin-bottom: 15px; color: var(--text-main);">Descarga tu base de datos para crear respaldos o generar reportes en otras plataformas.</p>
-                    <div style="display: flex; gap: 10px;">
-                        <button id="btn-export-json" class="btn-primary" style="flex: 1; background: var(--primary);">📦 JSON (Copia Maestra)</button>
-                        <button id="btn-export-csv" class="btn-secondary" style="flex: 1;">📊 CSV (Para Excel)</button>
-                        <button id="btn-export-xml" class="btn-secondary" style="flex: 1;">📄 XML (Sistemas Legacy)</button>
+                <section class="data-section">
+                    <h3 class="data-section__title">1. Exportar (Salida de Datos)</h3>
+                    <p class="data-section__text">Descarga tu base de datos para crear respaldos o generar reportes en otras plataformas.</p>
+                    <div class="data-export-actions">
+                        <button type="button" id="btn-export-json" class="btn-primary">📦 JSON (Copia Maestra)</button>
+                        <button type="button" id="btn-export-csv" class="btn-secondary">📊 CSV (Para Excel)</button>
+                        <button type="button" id="btn-export-xml" class="btn-secondary">📄 XML (Sistemas Legacy)</button>
                     </div>
-                </div>
+                </section>
 
-                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 25px 0;">
+                <hr class="data-divider">
 
-                <div>
-                    <h3 style="font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">2. Importar (Restauración)</h3>
-                    <p style="font-size: 0.85rem; margin-bottom: 15px; color: var(--text-main);">Sube un archivo <strong>.json</strong> de una copia maestra anterior para restaurar tu entorno de trabajo completo. <span style="color: #ef4444; font-weight: bold;">Advertencia: Esto sobrescribirá tus datos actuales.</span></p>
-                    
-                    <div class="dropzone" id="import-dropzone" style="border: 2px dashed var(--border-color); border-radius: var(--radius-lg); padding: 30px; text-align: center; cursor: pointer; transition: all 0.2s; background: rgba(0,0,0,0.1);">
-                        <div style="font-size: 2rem; margin-bottom: 10px;">📥</div>
-                        <div style="font-weight: bold; color: var(--text-main);">Haz clic o arrastra tu archivo JSON aquí</div>
-                        <input type="file" id="file-import" accept=".json" style="display: none;">
+                <section class="data-section">
+                    <h3 class="data-section__title">2. Importar (Restauración)</h3>
+                    <p class="data-section__text">Sube un archivo <strong>.json</strong> de una copia maestra anterior para restaurar tu entorno de trabajo completo. <span class="text-danger">Advertencia: Esto sobrescribirá tus datos actuales.</span></p>
+                    <div class="dropzone" id="import-dropzone" role="button" tabindex="0" aria-label="Seleccionar archivo JSON para importar">
+                        <div class="dropzone__icon" aria-hidden="true">📥</div>
+                        <div class="dropzone__text">Haz clic o arrastra tu archivo JSON aquí</div>
+                        <input type="file" id="file-import" accept=".json,application/json" hidden>
                     </div>
-                </div>
+                </section>
             </div>
         </div>
     </div>
 
-    <script src="js/config.js"></script>
-    <script src="js/db.js"></script>
-    <script src="js/state.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/app.js"></script>
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
 </body>
 </html>
