@@ -1,0 +1,79 @@
+/* ==========================================================================
+   VISTA: CALENDARIO (heatmap + radar de vencimientos)
+   ========================================================================== */
+
+.calendar-view-layout { display: grid; grid-template-columns: 1fr 350px; gap: 25px; height: 100%; min-height: 0; }
+
+.heatmap-panel, .agenda-panel {
+    display: flex; flex-direction: column;
+    min-height: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 30px;
+    box-shadow: var(--shadow-sm);
+}
+.panel-title { font-weight: 800; font-size: 1.4rem; color: var(--text-main); }
+.panel-title--sm { font-size: 1.2rem; margin-bottom: 5px; }
+.panel-subtitle { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
+
+/* Heatmap estilo GitHub: columnas = semanas, filas = lunes..domingo */
+.heatmap-grid {
+    --cell: clamp(16px, 2.4vw, 30px);
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, var(--cell));
+    grid-auto-columns: var(--cell);
+    gap: 6px;
+    margin-top: 25px;
+}
+.heatmap-cell {
+    width: 100%; height: 100%;
+    border-radius: 4px;
+    background: rgba(100, 116, 139, 0.12);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    cursor: crosshair;
+}
+.heatmap-cell:hover { transform: scale(1.3); z-index: 10; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
+.heatmap-cell[data-level="1"] { background: color-mix(in srgb, var(--primary) 25%, transparent); }
+.heatmap-cell[data-level="2"] { background: color-mix(in srgb, var(--primary) 50%, transparent); }
+.heatmap-cell[data-level="3"] { background: color-mix(in srgb, var(--primary) 80%, transparent); }
+.heatmap-cell[data-level="4"] { background: var(--primary); box-shadow: 0 0 10px var(--primary); }
+.heatmap-cell--blank { visibility: hidden; }
+
+.heatmap-legend { display: flex; align-items: center; gap: 6px; margin-top: 20px; font-size: 0.75rem; color: var(--text-muted); }
+.heatmap-cell--legend { width: 12px; height: 12px; cursor: default; }
+.heatmap-cell--legend:hover { transform: none; box-shadow: none; }
+
+/* Radar de vencimientos */
+.agenda-list { flex: 1; overflow-y: auto; padding-right: 10px; margin-top: 15px; }
+.agenda-empty { color: var(--text-muted); font-size: 0.85rem; margin-top: 15px; }
+.agenda-item {
+    display: flex; align-items: center; gap: 15px;
+    width: 100%;
+    padding: 15px 0;
+    background: none;
+    border: none;
+    border-bottom: 1px dashed var(--border-color);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    transition: background 0.2s;
+}
+.agenda-item:hover { background: var(--surface-hover); }
+.agenda-date {
+    font-family: var(--font-mono);
+    font-size: 0.75rem; font-weight: 800;
+    color: var(--primary);
+    background: var(--primary-soft);
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--primary-border);
+    white-space: nowrap; flex-shrink: 0;
+}
+.agenda-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.9rem; font-weight: 600; color: var(--text-main); }
+.agenda-time { background: rgba(239, 68, 68, 0.1); color: var(--color-danger); padding: 2px 6px; border-radius: 4px; font-size: 0.65rem; font-family: var(--font-mono); }
+
+@media (max-width: 1100px) {
+    .calendar-view-layout { grid-template-columns: 1fr; overflow-y: auto; }
+}

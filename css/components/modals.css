@@ -1,0 +1,69 @@
+/* ==========================================================================
+   MODALES
+   ========================================================================== */
+
+.modal-overlay {
+    position: fixed; inset: 0;
+    background: var(--overlay-bg);
+    backdrop-filter: blur(5px);
+    display: flex; justify-content: center; align-items: center;
+    z-index: 1000;
+    padding: 20px;
+}
+.modal-overlay--top { align-items: flex-start; padding-top: 15vh; }
+
+.modal-content,
+.modal {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 30px;
+    width: 95%;
+    max-width: 650px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    animation: popIn 0.3s var(--ease-spring);
+}
+#modal-new-project .modal-content { max-width: 480px; }
+.modal--data { max-width: 640px; }
+
+@keyframes popIn {
+    0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Vidrio esmerilado */
+.glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-lg), inset 0 1px 0 var(--hairline);
+}
+
+.modal-header { margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+.modal-header h2, .modal-header h3 { font-size: 1.3rem; font-weight: 800; color: var(--text-main); }
+.modal-header h3 { font-size: 1.4rem; }
+.modal-header--split { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+
+/* ---------- Centro de Datos ---------- */
+.data-section__title { font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; }
+.data-section__text { font-size: 0.85rem; margin-bottom: 15px; color: var(--text-main); line-height: 1.5; }
+.data-export-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.data-export-actions > button { flex: 1 1 160px; }
+.data-divider { border: none; border-top: 1px solid var(--border-color); margin: 25px 0; }
+
+.dropzone {
+    border: 2px dashed var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 30px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface-sunken);
+}
+.dropzone:hover { border-color: var(--primary); background: var(--primary-soft); }
+.dropzone.dragover { border-color: var(--color-success); background: rgba(16, 185, 129, 0.1); transform: scale(1.02); }
+.dropzone__icon { font-size: 2rem; margin-bottom: 10px; }
+.dropzone__text { font-weight: 700; color: var(--text-main); }

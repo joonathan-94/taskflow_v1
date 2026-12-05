@@ -1,0 +1,52 @@
+/* ==========================================================================
+   VISTA: GRAFO DE CONOCIMIENTO
+   ========================================================================== */
+
+.graph-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 400px;
+    overflow: hidden;
+    background: radial-gradient(circle at center, var(--primary-soft) 0%, transparent 80%);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.2);
+}
+.graph-canvas { position: absolute; top: 0; left: 0; width: 4000px; height: 4000px; cursor: grab; touch-action: none; transition: transform 0.1s ease-out; }
+.graph-canvas.is-panning { cursor: grabbing; transition: none; }
+.graph-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+.graph-nodes { position: absolute; inset: 0; z-index: 2; }
+
+.graph-node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    max-width: 200px;
+    padding: 12px 18px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--node-color, var(--primary));
+    border-radius: 30px;
+    font-size: 0.85rem; font-weight: 600;
+    color: var(--text-main);
+    text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 0 0 20px color-mix(in srgb, var(--node-color, var(--primary)) 25%, transparent);
+    cursor: pointer;
+    z-index: 10;
+    transition: transform 0.3s var(--ease-out), box-shadow 0.3s, border-color 0.3s;
+}
+.graph-node:hover { transform: translate(-50%, -50%) scale(1.1); border-color: var(--primary); box-shadow: 0 0 25px var(--primary-glow); z-index: 15; }
+
+.graph-connection { fill: none; stroke-width: 2px; opacity: 0.5; stroke-linecap: round; }
+
+.graph-hint {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    font-size: 0.75rem; color: var(--text-muted);
+    background: var(--bg-surface);
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid var(--border-color);
+    pointer-events: none;
+    z-index: 3;
+    white-space: nowrap;
+}

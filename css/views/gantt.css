@@ -1,0 +1,705 @@
+/* ==========================================================================
+   VISTA: GANTT (estilos heredados; se reemplazan en el rediseño del Gantt)
+   ========================================================================== */
+/* El estilo del fin de semana (asegúrate de tenerlo así) */
+.gantt-day-weekend { 
+    color: #ef4444 !important; 
+    background: rgba(239, 68, 68, 0.12) !important; 
+}
+
+/* Barras de Tareas */
+.gantt-bar-wrapper {
+    display: flex; align-items: center; padding: 4px;
+}
+.gantt-bar {
+    height: 100%; width: 100%;
+    border-radius: 6px;
+    display: flex; align-items: center; padding: 0 10px;
+    font-size: 0.75rem; font-weight: bold; color: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    overflow: hidden; white-space: nowrap;
+    transition: transform 0.2s; cursor: pointer;
+}
+.gantt-bar:hover { transform: translateY(-2px); filter: brightness(1.1); }
+/* Círculo de inicio de dependencia */
+.gantt-start-circle {
+    transition: r 0.2s, filter 0.2s;
+    cursor: pointer;
+}
+.gantt-start-circle:hover {
+    r: 5.5;
+    filter: drop-shadow(0 0 6px currentColor);
+}
+
+/* Zona del bus izquierdo (opcional - para dar un poco de espacio) */
+.gantt-bus-left-line {
+    stroke-dasharray: 2 4;
+    stroke-width: 1px;
+    opacity: 0.4;
+}
+/* ==========================================================================
+   FASE 1: MOTOR GANTT (ESTILO GOOGLE SHEETS)
+   ========================================================================== */
+
+.gantt-wrapper {
+    width: 100%;
+    min-width: 0;
+    height: calc(100vh - 170px);
+
+    background:
+        linear-gradient(
+            to bottom,
+            rgba(255,255,255,0.02),
+            rgba(255,255,255,0.01)
+        );
+
+    border: 1px solid rgba(255,255,255,0.08);
+
+    border-radius: 20px;
+
+    overflow: hidden;
+
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+
+    box-shadow:
+        0 10px 30px rgba(0,0,0,0.35),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+
+    backdrop-filter: blur(10px);
+}
+
+.gantt-scroll-area {
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: auto;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    isolation: isolate;
+    scrollbar-gutter: stable both-edges;
+    scroll-behavior: smooth;
+    /* HEMOS ELIMINADO EL BACKGROUND ESTÁTICO DE AQUÍ */
+}
+
+
+/* 4. Elementos Sticky (Fijos como en Excel) */
+.gantt-corner {
+    grid-column: 1;
+    /* span 2 hace que ocupe la fila 1 (meses) y la fila 2 (días) */
+    grid-row: 1 / span 2; 
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 40; /* Muy alto para que nada pase por encima */
+    background: var(--bg-surface);
+    border-bottom: 2px solid var(--border-color);
+    border-right: 2px solid var(--border-color);
+}
+
+.gantt-day-header {
+    position: sticky; top: 0;
+    background: var(--bg-surface); z-index: 15;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 0.75rem; color: var(--text-muted); font-weight: bold;
+    border-bottom: 1px solid var(--border-color);
+}
+.gantt-day-weekend { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+
+.gantt-label-item {
+    position: sticky;
+    left: 0;
+
+    z-index: 30;
+
+    display: flex;
+    align-items: center;
+
+    padding: 0 18px;
+
+    background:
+        linear-gradient(
+            to right,
+            rgba(15,23,42,0.98),
+            rgba(15,23,42,0.96)
+        );
+
+    backdrop-filter: blur(12px);
+
+    border-right: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+
+    font-size: 0.84rem;
+    font-weight: 600;
+
+    white-space: nowrap;
+}
+
+/* 5. Barras de Tareas y Marcadores */
+.gantt-bar-wrapper {
+    display: flex; align-items: center; padding: 5px; z-index: 5;
+}
+.gantt-bar {
+    width: 100%; height: 100%; border-radius: 6px;
+    display: flex; align-items: center; padding: 0 10px;
+    font-size: 0.75rem; font-weight: bold; color: #fff;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    white-space: nowrap; overflow: hidden;
+}
+
+
+
+/* Color especial para el número del día de hoy en la cabecera */
+.gantt-day-today {
+    background: rgba(0, 163, 255, 0.1) !important;
+    color: var(--primary) !important;
+}
+
+/* La línea roja gigante que marca hoy */
+.gantt-today-line {
+    position: absolute;
+    top: 0; 
+    bottom: 0;
+    width: 2px;
+    background: #ef4444;
+    z-index: 20;
+    pointer-events: none;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.8);
+}
+
+
+
+
+/* 2. Cabecera de Meses ajustada */
+.gantt-month-header {
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    background: var(--bg-surface);
+    height: 40px !important; /* Forzamos la caja a 40px */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--primary);
+    border-bottom: 1px solid var(--border-color);
+    border-right: 1px solid rgba(255,255,255,0.05);
+    box-sizing: border-box;
+}
+/* Fila 2: Número de los Días (Actualizado para formato apilado) */
+.gantt-day-header {
+    position: sticky;
+    top: 40px;
+    z-index: 34;
+    background: var(--bg-surface);
+    height: 40px !important;
+    display: flex;
+    flex-direction: column; /* Apilamos número y nombre */
+    justify-content: center;
+    align-items: center;
+    font-size: 0.85rem; /* Número un poco más grande */
+    font-weight: 700;
+    color: var(--text-muted);
+    border-bottom: 2px solid var(--border-color);
+    border-right: 1px solid rgba(255,255,255,0.03);
+    box-sizing: border-box;
+    line-height: 1.1; /* Ajustamos espacio entre líneas */
+}
+
+/* Estilo para el nombre del día (lun, mar, etc.) */
+.gantt-day-name {
+    font-size: 0.55rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-top: 2px;
+}
+
+/* Ajuste: que el color rojo del fin de semana también pinte el nombre del día */
+.gantt-day-weekend .gantt-day-name {
+    opacity: 0.8;
+    color: #ef4444;
+}
+
+
+/* ==========================================================================
+   ESTILOS DEFINITIVOS DEL GANTT
+   ========================================================================== */
+
+.gantt-svg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 12;
+}
+
+.gantt-path-base {
+    stroke-width: 2px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    opacity: 0.4;
+    transition: opacity 0.2s;
+}
+.gantt-path-base:hover {
+    stroke-width: 3px;
+    opacity: 1;
+}
+
+.gantt-path-glow {
+    stroke-width: 1.8px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 6 10;
+    animation: flowGlow 1.2s linear infinite;
+    fill: none;
+    filter: drop-shadow(0 0 4px currentColor);
+}
+@keyframes flowGlow {
+    to { stroke-dashoffset: -16; }
+}
+
+.gantt-arrow-head {
+    stroke: none;
+    transition: transform 0.1s;
+}
+.gantt-arrow-head:hover {
+    transform: scale(1.15);
+}
+
+.gantt-svg-canvas circle {
+    transition: r 0.2s, filter 0.2s;
+    cursor: pointer;
+}
+.gantt-svg-canvas circle:hover {
+    r: 5.5;
+    filter: drop-shadow(0 0 6px currentColor);
+}
+
+
+/* ==========================================================================
+   FASE 3.2: PILL BARS, SWIMLANES Y TOOLTIPS
+   ========================================================================== */
+
+/* 1. Cabecera separadora de Proyectos (Swimlanes) */
+.gantt-project-header {
+    position: sticky;
+    left: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    padding: 0 15px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(5px);
+    border-top: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    color: #fff;
+}
+.gantt-project-header::before {
+    content: '📁';
+    margin-right: 8px;
+    font-size: 1rem;
+}
+
+/* 2. Rediseño Premium de las Barras (Pill Bars) */
+
+.gantt-bar-wrapper {
+    display: flex; 
+    align-items: center; 
+    padding: 6px 4px; 
+    z-index: 5;
+    min-width: 0; /* CRÍTICO: Le da permiso a la columna para encogerse */
+    overflow: hidden;
+}
+
+.gantt-bar {
+    position: relative; 
+    height: 100%; 
+    width: 100%; 
+    min-width: 0; /* CRÍTICO: Permite que la barra sea más pequeña que su texto */
+    border-radius: 20px; 
+    display: flex; 
+    align-items: center; 
+    padding: 0 12px;
+    font-size: 0.75rem; 
+    font-weight: 700; 
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    white-space: nowrap; /* Evita que el texto salte a la línea de abajo */
+    overflow: hidden; /* Corta el texto visualmente */
+    text-overflow: ellipsis; /* Añade "..." si el texto no cabe en el zoom de Mes */
+    transition: transform 0.2s, box-shadow 0.2s; 
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.15);
+}
+.gantt-bar:hover { 
+    transform: translateY(-2px); 
+    filter: brightness(1.15); 
+    box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+    z-index: 10;
+}
+
+/* Barra de progreso interna */
+.gantt-bar-progress {
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    background: rgba(255,255,255,0.25);
+    z-index: 0; /* Detrás del texto */
+    transition: width 0.5s ease;
+}
+.gantt-bar span {
+    position: relative; z-index: 1; /* Texto por encima del progreso */
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+/* 3. Tooltip Flotante (Glassmorphism) */
+.gantt-tooltip {
+    position: fixed;
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    padding: 12px 16px;
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    pointer-events: none; /* Evita que estorbe al ratón */
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.2s, transform 0.2s;
+    min-width: 220px;
+}
+.gantt-tooltip.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+.gantt-tooltip h4 { margin: 0 0 5px 0; font-size: 0.9rem; color: #fff; font-weight: 800; }
+.gantt-tooltip p { margin: 2px 0; font-size: 0.75rem; color: var(--text-muted); }
+.gantt-tooltip .tt-progress { margin-top: 8px; font-weight: bold; color: var(--color-success, #10b981); }
+
+
+/* ==========================================================================
+   FASE 3.3: INTERACTIVIDAD Y DRAG & DROP GANTT
+   ========================================================================== */
+
+/* Bloquear la selección de texto accidental al arrastrar */
+.gantt-scroll-area {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Zonas de arrastre en los bordes (Resize) */
+.gantt-resize-handle {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 10px; /* Área invisible para pinchar */
+    z-index: 15;
+    cursor: ew-resize; /* Cursor de flecha horizontal */
+    background: transparent;
+    transition: background 0.2s;
+}
+.gantt-resize-handle.left { left: 0; border-radius: 20px 0 0 20px; }
+.gantt-resize-handle.right { right: 0; border-radius: 0 20px 20px 0; }
+
+/* Efecto hover sobre las agarraderas */
+.gantt-resize-handle:hover { background: rgba(255,255,255,0.3); }
+
+/* Estado "Agarrando" la barra principal */
+.gantt-bar-wrapper.is-dragging {
+    z-index: 100 !important;
+    transition: none !important; /* Desactiva transición para movimiento fluido */
+}
+.gantt-bar-wrapper.is-dragging .gantt-bar {
+    transform: scale(1.02);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.6);
+    opacity: 0.9;
+    cursor: grabbing !important;
+}
+
+/* Efecto Fantasma (La tarea original semitransparente) */
+.gantt-bar-ghost {
+    opacity: 0.25 !important;
+    pointer-events: none !important;
+    filter: grayscale(0.5);
+    z-index: 1;
+}
+
+/* ==========================================================================
+   TOOLBAR GANTT ESTÁTICA (Cero superposiciones)
+   ========================================================================== */
+
+.gantt-toolbar-static {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 8px 15px;
+    box-shadow: var(--shadow-sm);
+    width: fit-content; /* Ocupa solo el ancho necesario */
+}
+
+/* Rediseño de botones para combinar con el entorno estático */
+.toolbar-group {
+    display: flex;
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 6px;
+    padding: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.btn-tool {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-tool:hover { 
+    color: var(--text-main); 
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.btn-tool.active {
+    background: rgba(0, 163, 255, 0.1);
+    color: var(--primary);
+    border: 1px solid rgba(0, 163, 255, 0.2);
+}
+
+.tool-divider { 
+    width: 1px; 
+    height: 18px; 
+    background: var(--border-color); 
+    margin: 0 5px; 
+}
+
+/* Botón Especial: Ruta Crítica */
+.btn-critical {
+    color: #f87171;
+    border: 1px solid transparent;
+}
+.btn-critical:hover {
+    background: rgba(248, 113, 113, 0.1);
+}
+.btn-critical.active {
+    background: #ef4444;
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
+}
+
+/* ==========================================================================
+   MOTOR GANTT: GRID, ZOOM Y RUTA CRÍTICA (CORREGIDO)
+   ========================================================================== */
+
+.gantt-timeline {
+    display: grid;
+    grid-template-columns: 320px repeat(var(--total-days), var(--col-width, 60px)) !important;
+    grid-template-rows: 40px 40px !important;
+    grid-auto-rows: 56px;
+    width: max-content;
+    position: relative;
+
+    /* NUEVO: Cuadrícula de fondo dinámica y alineada */
+    background-image:
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+    
+    /* El ancho de la celda respeta el Zoom, el alto es fijo de 56px */
+    background-size: var(--col-width, 60px) 56px;
+    
+    /* Inicia exactamente después del panel izquierdo (320px) y debajo de las cabeceras (80px) */
+    background-position: 320px 80px;
+
+    /* Animación fluida para las columnas y para la cuadrícula al mismo tiempo */
+    transition: 
+        grid-template-columns 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+        background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Escalas dinámicas para que los textos de días y números NUNCA desaparezcan */
+.gantt-timeline.zoom-dia .gantt-day-header { font-size: 0.85rem; }
+.gantt-timeline.zoom-semana .gantt-day-header { font-size: 0.75rem; transform: scale(0.9); }
+.gantt-timeline.zoom-mes .gantt-day-header { font-size: 0.70rem; transform: scale(0.75); }
+.gantt-timeline.zoom-mes .gantt-day-name { font-size: 0.55rem; }
+
+/* EFECTO RUTA CRÍTICA: Apaga las tareas irrelevantes y enciende las críticas */
+.critical-path-mode .gantt-bar-wrapper:not(.is-critical) {
+    opacity: 0.25 !important;
+    filter: grayscale(1);
+}
+.critical-path-mode .gantt-bar-wrapper.is-critical .gantt-bar {
+    box-shadow: 0 0 20px 5px rgba(239, 68, 68, 0.5) !important;
+    border: 1px solid #ef4444 !important;
+}
+.critical-path-mode .gantt-path-glow { 
+    stroke: #ef4444 !important; 
+    filter: drop-shadow(0 0 6px #ef4444) !important; 
+}
+
+
+/* ==========================================================================
+   SPRINT 1.1: GANTT NODES & SMART ROUTING (Kinematics)
+   ========================================================================== */
+
+/* Nodos de anclaje (Invisibles por defecto, aparecen al hacer hover) */
+.gantt-node-port {
+    fill: var(--bg-surface);
+    stroke: var(--primary);
+    stroke-width: 2px;
+    r: 5;
+    cursor: crosshair;
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); /* Física de resorte */
+
+    /* 👇 LA SOLUCIÓN: Hacemos que el nodo atrape el clic aunque el SVG sea un fantasma */
+    pointer-events: all !important;
+}
+
+/* Al pasar el ratón por la tarea, revelamos sus nodos */
+.gantt-bar-wrapper:hover ~ .gantt-svg-canvas .gantt-node-port[data-task],
+.gantt-node-port:hover {
+    opacity: 1;
+}
+
+/* Efecto de brillo al tocar un nodo */
+.gantt-node-port:hover {
+    fill: var(--primary);
+    filter: drop-shadow(0 0 8px var(--primary));
+    r: 7;
+}
+
+/* Línea elástica animada cuando estás dibujando */
+.gantt-path-drawing {
+    stroke: var(--primary);
+    stroke-width: 2.5px;
+    stroke-dasharray: 6 6;
+    fill: none;
+    pointer-events: none;
+    filter: drop-shadow(0 0 5px var(--primary));
+    animation: energyFlow 0.6s linear infinite;
+}
+
+@keyframes energyFlow {
+    to { stroke-dashoffset: -12; }
+}
+
+/* ==========================================================================
+   SPRINT 1.3: GANTT KINEMATICS (Zoom & Pulso Hoy)
+   ========================================================================== */
+
+/* 1. Transición de Zoom con física de resorte (Acordeón) */
+.gantt-timeline {
+    transition: 
+        grid-template-columns 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background-size 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+/* Las barras de tareas también deben deslizarse suavemente si cambian de fecha */
+.gantt-bar-wrapper {
+    transition: 
+        grid-column 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+        transform 0.2s, box-shadow 0.2s;
+}
+
+/* 2. Animación del Pulso de Radar para el botón "Hoy" */
+@keyframes radarPulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8);
+        background: rgba(239, 68, 68, 1);
+    }
+    70% {
+        box-shadow: 0 0 0 25px rgba(239, 68, 68, 0);
+        background: rgba(239, 68, 68, 0.5);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+        background: #ef4444; /* Vuelve a su color original */
+    }
+}
+
+/* ==========================================================================
+   FIXES: LÍNEA DE HOY Y FANTASMAS
+   ========================================================================== */
+
+/* La línea roja gigante que marca hoy */
+.gantt-today-line {
+    position: absolute;
+    top: 0; 
+    bottom: 0;
+    width: 2px;
+    background: #ef4444;
+    z-index: 20;
+    pointer-events: none;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.8);
+}
+
+/* El pulso expansivo */
+.gantt-today-line.gantt-pulse-active::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -15px; right: -15px; bottom: 0;
+    background: rgba(239, 68, 68, 0.5);
+    animation: radarPulse 1.2s ease-out 2;
+}
+
+@keyframes radarPulse {
+    0% { transform: scaleX(0); opacity: 1; }
+    100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* La sombra de la planificación (Baseline) */
+.gantt-baseline-bar {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 8px; /* Bien delgada */
+    background: rgba(255, 255, 255, 0.08); /* Gris sutil */
+    border: 1px dashed rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+    z-index: 1;
+    pointer-events: none;
+}
+.is-delayed .gantt-baseline-bar {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.4);
+}
+
+/* Ajustes para la vista Gantt Global */
+[data-theme="light"] .gantt-timeline {
+    background-image:
+        linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px);
+}
+[data-theme="light"] .gantt-label-item {
+    background: linear-gradient(to right, rgba(255,255,255,0.98), rgba(255,255,255,0.95));
+    border-right: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}
+[data-theme="light"] .gantt-project-header {
+    background: rgba(241, 245, 249, 0.95);
+    color: var(--text-main);
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}

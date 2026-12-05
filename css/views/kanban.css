@@ -1,0 +1,146 @@
+/* ==========================================================================
+   VISTA: KANBAN
+   ========================================================================== */
+
+.kanban-board {
+    display: flex;
+    align-items: stretch;
+    gap: 20px;
+    height: 100%;
+    min-height: 0;
+    padding-bottom: 10px;
+    overflow-x: auto;
+}
+
+.kanban-column {
+    flex: 1;
+    min-width: 300px;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-sidebar);
+    border-radius: var(--radius-lg);
+    border-top: 4px solid var(--text-muted);
+    padding: 15px;
+    transition: background-color 0.3s, box-shadow 0.4s;
+}
+.kanban-column[data-status="in-progress"] { border-top-color: var(--color-warning); }
+.kanban-column[data-status="completed"] { border-top-color: var(--color-success); }
+.kanban-column h3 { font-size: 0.9rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 15px; text-align: center; font-weight: 700; letter-spacing: 1px; }
+.kanban-column.drag-over { background-color: var(--primary-soft); outline: 2px dashed var(--primary); outline-offset: -2px; }
+
+/* Límite WIP */
+.kanban-column.wip-limit-reached { border-top-color: var(--color-danger); background: rgba(239, 68, 68, 0.04); box-shadow: inset 0 0 20px rgba(239, 68, 68, 0.1); }
+.wip-count.is-over { color: var(--color-danger); }
+.wip-warning-banner {
+    background: var(--color-danger); color: #fff;
+    font-size: 0.75rem; font-weight: 800; text-align: center; letter-spacing: 0.5px;
+    padding: 6px; border-radius: 4px; margin-bottom: 10px;
+    box-shadow: 0 4px 10px rgba(239, 68, 68, 0.4);
+    animation: pulseWarning 2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes pulseWarning {
+    0%, 100% { opacity: 0.85; transform: scale(0.98); }
+    50% { opacity: 1; transform: scale(1.02); box-shadow: 0 0 15px rgba(239, 68, 68, 0.6); }
+}
+
+.task-list {
+    flex: 1;
+    min-height: 150px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 15px 30px 10px; /* espacio para que el brillo de hover no se corte */
+}
+
+/* ---------- Tarjeta ---------- */
+.task-card {
+    position: relative;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--hairline);
+    border-left: 4px solid var(--project-color, transparent);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+    cursor: grab;
+    /* Inclinación 3D: kanban.js actualiza --tilt-x / --tilt-y con el ratón.
+       (Antes la regla :hover con !important anulaba el transform inline y el efecto nunca se veía.) */
+    transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 0.25s var(--ease-out), box-shadow 0.4s ease, background 0.4s ease, opacity 0.2s;
+    will-change: transform;
+}
+.task-card:hover {
+    transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-5px) scale(1.02);
+    background: var(--card-hover-bg);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3), inset 0 0 0 1px var(--primary), 0 0 20px var(--primary-glow);
+    z-index: 20;
+}
+.task-card.dragging {
+    opacity: 0.8;
+    transform: scale(1.05) rotate(3deg);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    border: 2px dashed var(--primary);
+    z-index: 999;
+    cursor: grabbing;
+}
+.task-card.is-blocked { opacity: 0.6; border-left: 4px dashed var(--color-danger); cursor: not-allowed; }
+
+.task-title { display: flex; align-items: center; font-size: 1rem; font-weight: 600; margin-bottom: 5px; color: var(--text-main); overflow-wrap: anywhere; }
+.task-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+.task-project { color: var(--project-color); font-weight: 700; }
+
+/* Checklist dentro de la tarjeta */
+.card-checklist { margin-top: 15px; border-top: 1px dashed var(--border-color); padding-top: 10px; }
+.card-checklist__head { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 700; }
+.card-checklist-items { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.card-subtask-item {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.8rem;
+    color: var(--text-main);
+    padding: 6px 10px;
+    background: var(--surface-sunken);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s var(--ease-out);
+}
+.card-subtask-item:hover { transform: translateX(4px); background: var(--primary-soft); box-shadow: inset 2px 0 0 var(--primary), 0 4px 10px rgba(0, 0, 0, 0.1); }
+
+/* "Láser" que tacha la subtarea completada */
+.card-subtask-item .subtask-text { position: relative; display: inline-block; transition: color 0.3s ease; }
+.card-subtask-item .subtask-text::after {
+    content: ''; position: absolute; top: 50%; left: 0;
+    width: 0; height: 2px;
+    background: var(--color-success);
+    box-shadow: 0 0 8px var(--color-success);
+    transform: translateY(-50%);
+    transition: width 0.4s cubic-bezier(0.86, 0, 0.07, 1);
+}
+.card-subtask-item.completed .subtask-text { color: var(--text-muted); opacity: 0.6; }
+.card-subtask-item.completed .subtask-text::after { width: 100%; }
+
+/* Cronómetro de la tarjeta */
+.timer-widget { margin-top: 10px; background: var(--surface-sunken); padding: 8px 12px; border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center; transition: box-shadow 0.3s; }
+.timer-widget.running { box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.5), 0 0 12px rgba(16, 185, 129, 0.15); }
+.timer-widget__info { display: flex; flex-direction: column; }
+.timer-widget__label { font-size: 0.7em; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+.timer-widget__value { font-family: var(--font-mono); font-size: 1.4em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.timer-widget.running .timer-widget__value { color: var(--color-success); }
+.timer-widget__actions { display: flex; gap: 8px; }
+.btn-timer { width: 35px; height: 35px; border-radius: 50%; border: none; font-size: 1rem; background: var(--surface-hover); transition: transform 0.2s; }
+.btn-timer:hover { transform: scale(1.1); }
+.btn-focus-task { background: var(--color-focus); color: #fff; border: none; border-radius: var(--radius-md); padding: 0 12px; font-weight: 700; font-size: 0.8rem; transition: filter 0.2s; }
+.btn-focus-task:hover { filter: brightness(1.15); }
+
+.task-actions { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; }
+.task-actions button { padding: 4px 8px; font-size: 0.8rem; }
+.btn-myday.active-myday { color: var(--color-warning); }
+
+@media (max-width: 760px) {
+    .kanban-board { flex-direction: column; height: auto; overflow: visible; }
+    .kanban-column { min-width: 0; height: 60vh; }
+}
