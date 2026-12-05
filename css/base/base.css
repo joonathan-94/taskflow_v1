@@ -1,0 +1,53 @@
+/* ==========================================================================
+   BASE: reset, accesibilidad, utilidades y scrollbars
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    overflow: hidden; /* cada panel gestiona su propio scroll */
+    transition: background-color 0.3s ease;
+    -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font-family: inherit; }
+button { cursor: pointer; }
+
+/* Foco visible solo con teclado (antes no había ningún indicador) */
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* Utilidades */
+.u-hidden { display: none !important; } /* !important justificado: una utilidad de ocultar debe ganar siempre */
+.text-muted { color: var(--text-muted); }
+.text-danger { color: var(--color-danger); font-weight: 700; }
+
+.skip-link {
+    position: absolute; left: 10px; top: -60px; z-index: 5000;
+    background: var(--primary); color: #fff;
+    padding: 10px 16px; border-radius: var(--radius-md);
+    font-weight: 700; text-decoration: none;
+}
+.skip-link:focus { top: 10px; }
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--surface-sunken); border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+@supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+}
+
+/* Respeta "reducir movimiento" del sistema operativo */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

@@ -1,0 +1,56 @@
+/* ==========================================================================
+   VISTA: LISTA DENSA (Data Grid)
+   ========================================================================== */
+
+.dense-table-wrapper {
+    display: flex; flex-direction: column;
+    height: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+.dense-table-scroll { flex: 1; display: flex; flex-direction: column; overflow-x: auto; overflow-y: hidden; }
+.dense-body { flex: 1; overflow-y: auto; }
+
+.dense-header, .dense-row {
+    display: grid;
+    grid-template-columns: 90px minmax(300px, 2.5fr) 180px 130px 120px 120px 100px;
+    gap: 15px;
+    padding: 0 25px;
+    min-width: 1000px;
+}
+.dense-header {
+    background: var(--surface-sunken);
+    border-bottom: 2px solid var(--border-color);
+    font-size: 0.75rem; font-weight: 800; letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding-top: 15px; padding-bottom: 15px;
+}
+.dense-row {
+    align-items: center;
+    padding-top: 12px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+    border-left: 3px solid transparent;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.dense-row:hover { background: var(--primary-soft); border-left-color: var(--primary); }
+
+.dense-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); }
+.dense-id { font-family: var(--font-mono); color: var(--primary); font-weight: 700; }
+.dense-title-cell { font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.dense-title-text { overflow: hidden; text-overflow: ellipsis; }
+.dense-progress { font-size: 0.7rem; color: var(--text-muted); background: var(--surface-sunken); padding: 2px 8px; border-radius: 12px; font-weight: 700; }
+.dense-progress.is-done { color: var(--color-success); }
+.dense-project { color: var(--project-color); font-weight: 700; }
+.dense-project__dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--project-color); margin-right: 8px; box-shadow: 0 0 5px var(--project-color); }
+.dense-overdue { color: var(--color-danger); font-weight: 800; }
+
+/* Acciones visibles al pasar el ratón o al navegar con teclado */
+.dense-actions { display: flex; gap: 8px; opacity: 0; transform: translateX(10px); transition: opacity 0.2s, transform 0.2s; }
+.dense-row:hover .dense-actions,
+.dense-row:focus-within .dense-actions { opacity: 1; transform: translateX(0); }

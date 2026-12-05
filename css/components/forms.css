@@ -1,0 +1,160 @@
+/* ==========================================================================
+   FORMULARIOS: campos, editor Markdown y checklist
+   ========================================================================== */
+
+.form-group { margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; }
+.form-group label {
+    font-size: 0.85rem; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+.form-group:focus-within > label { color: var(--primary); text-shadow: 0 0 8px var(--primary-glow); }
+
+.form-row { display: flex; gap: 15px; }
+.form-row > .form-group { flex: 1; min-width: 0; }
+.form-row--inline { margin-bottom: 10px; }
+.form-row--inline > input { flex: 1; min-width: 0; }
+
+.date-time-pair { display: flex; gap: 8px; }
+.date-time-pair input[type="date"] { flex: 2; min-width: 0; }
+.date-time-pair input[type="time"] { flex: 1; min-width: 0; }
+
+/* Campos base. :where() deja su especificidad en 0,1,0 para que variantes como
+   .glass-input los sobrescriban por orden, sin necesidad de !important. */
+.form-group :where(input[type="text"], input[type="date"], input[type="time"], select),
+.form-row--inline :where(input) {
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-color);
+    padding: 12px 15px;
+    border-radius: var(--radius-md);
+    color: var(--text-main);
+    font-size: 0.95rem;
+    outline: none;
+    transition: 0.2s;
+}
+.form-group :where(input[type="text"]):focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-glow); }
+.form-group select option { background: var(--bg-surface); color: var(--text-main); }
+
+/* Campos "de cristal" del modal de tareas */
+.glass-input {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-left: 3px solid transparent;
+    color: var(--input-text);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.glass-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 15px var(--primary-glow);
+    transform: translateX(5px); /* "salto" del Command Center */
+}
+
+/* Selector de color */
+.color-picker-wrapper { display: flex; align-items: center; gap: 15px; }
+.color-picker-wrapper input[type="color"] { width: 40px; height: 40px; border: none; border-radius: 50%; cursor: pointer; background: transparent; padding: 0; }
+.color-picker-wrapper input[type="color"]::-webkit-color-swatch { border-radius: 50%; border: 2px solid var(--border-color); }
+.color-hint { font-size: 0.85rem; color: var(--text-muted); }
+
+/* Selectores nativos de fecha legibles en modo oscuro */
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(1) brightness(0.8); cursor: pointer; transition: 0.3s ease; }
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator:hover,
+[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator:hover { filter: invert(1) brightness(1); transform: scale(1.1); }
+
+.form-actions, .modal-actions { display: flex; justify-content: flex-end; gap: 15px; margin-top: 25px; }
+
+/* ---------- Editor Markdown ---------- */
+.markdown-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: var(--surface-deep);
+    padding: 12px 15px;
+    border-radius: 10px 10px 0 0;
+    border: 1px solid var(--input-border);
+    border-bottom: none;
+    margin-bottom: -8px; /* se funde con el textarea (anula el gap del form-group) */
+}
+.markdown-toolbar button {
+    background: var(--surface-hover);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+.markdown-toolbar button:hover {
+    background: var(--primary-soft);
+    color: var(--text-main);
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px var(--primary-glow);
+}
+.md-divider { width: 2px; height: 20px; background: var(--border-color); margin: 0 5px; border-radius: 2px; }
+
+textarea.glass-input {
+    border-radius: 0 0 10px 10px;
+    border-top: 1px dashed var(--input-border);
+    padding: 15px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+}
+
+/* ---------- Checklist del modal ---------- */
+.checklist-module {
+    background: var(--surface-sunken);
+    padding: 20px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--hairline);
+    margin-top: 25px;
+    box-shadow: inset 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+.checklist-module > label {
+    display: block;
+    font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--text-muted); font-weight: 800; margin-bottom: 15px;
+}
+.checklist-module .btn-secondary { padding: 0 20px; text-transform: uppercase; font-size: 0.8rem; font-weight: 800; }
+.checklist-module .btn-secondary:hover { transform: translateY(-2px); box-shadow: 0 4px 15px var(--primary-glow); }
+
+.subtasks-container { list-style: none; padding: 0 5px 0 0; max-height: 180px; overflow-y: auto; overflow-x: hidden; }
+
+.subtask-modal-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: var(--surface-deep);
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    margin-bottom: 8px;
+    border: 1px solid transparent;
+    transition: all 0.2s var(--ease-out);
+}
+.subtask-modal-item:hover {
+    transform: translateX(4px);
+    background: var(--primary-soft);
+    box-shadow: inset 2px 0 0 var(--primary), 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Paso editable (ahora un <input>, antes contenteditable con innerHTML) */
+.editable-subtask {
+    flex: 1; min-width: 0;
+    background: transparent;
+    border: 1px dashed transparent;
+    color: var(--text-main);
+    font-size: 0.9rem;
+    padding: 4px 6px;
+    border-radius: 4px;
+    outline: none;
+    transition: 0.2s;
+}
+.editable-subtask:focus { border-color: var(--primary); background: var(--surface-deep); }
+
+.btn-remove-subtask { background: transparent; border: none; color: var(--color-danger); font-size: 1.1rem; opacity: 0.6; transition: 0.2s; }
+.btn-remove-subtask:hover { opacity: 1; transform: scale(1.2); }
+
+@media (max-width: 760px) {
+    .form-row:not(.form-row--inline) { flex-direction: column; gap: 0; }
+}
