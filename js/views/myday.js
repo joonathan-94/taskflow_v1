@@ -8,6 +8,7 @@ import { formatDate } from '../utils/date.js';
 import { openDeepWork } from '../features/deep-work.js';
 import { successBurst } from '../features/fx.js';
 import { notify } from '../ui/toast.js';
+import * as timers from '../features/timers.js';
 
 const todayTasks = () => State.liveTasks().filter(t => t.isForToday && t.status !== 'completed');
 
@@ -58,6 +59,7 @@ function fullState(frog, rest) {
 
 async function complete(id, element, signal) {
     successBurst(element.getBoundingClientRect());
+    timers.stop(id); // una tarea completada no sigue sumando tiempo
     await State.updateTaskStatus(id, 'completed');
     // Pequeña pausa para que se vea la animación; si ya cambiaste de vista, no se re-dibuja
     setTimeout(() => { if (!signal.aborted) requestRender(); }, 600);

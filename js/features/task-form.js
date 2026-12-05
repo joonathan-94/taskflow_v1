@@ -112,7 +112,8 @@ function open(mode, task = {}) {
     n.desc.value = task.description || '';
     n.due.setCustomValidity('');
 
-    fillProjectSelect(task.projectId ?? State.activeProjectId);
+    // Al crear se propone el proyecto activo; al editar se respeta el de la tarea (aunque sea ninguno)
+    fillProjectSelect(mode === 'edit' ? task.projectId : State.activeProjectId);
     fillDependencySelect(task.id, task.dependencyId);
 
     draftSubtasks = structuredClone(task.subtasks || []);
