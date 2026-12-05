@@ -1,705 +1,364 @@
 /* ==========================================================================
-   VISTA: GANTT (estilos heredados; se reemplazan en el rediseño del Gantt)
-   ========================================================================== */
-/* El estilo del fin de semana (asegúrate de tenerlo así) */
-.gantt-day-weekend { 
-    color: #ef4444 !important; 
-    background: rgba(239, 68, 68, 0.12) !important; 
-}
-
-/* Barras de Tareas */
-.gantt-bar-wrapper {
-    display: flex; align-items: center; padding: 4px;
-}
-.gantt-bar {
-    height: 100%; width: 100%;
-    border-radius: 6px;
-    display: flex; align-items: center; padding: 0 10px;
-    font-size: 0.75rem; font-weight: bold; color: white;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-    overflow: hidden; white-space: nowrap;
-    transition: transform 0.2s; cursor: pointer;
-}
-.gantt-bar:hover { transform: translateY(-2px); filter: brightness(1.1); }
-/* Círculo de inicio de dependencia */
-.gantt-start-circle {
-    transition: r 0.2s, filter 0.2s;
-    cursor: pointer;
-}
-.gantt-start-circle:hover {
-    r: 5.5;
-    filter: drop-shadow(0 0 6px currentColor);
-}
-
-/* Zona del bus izquierdo (opcional - para dar un poco de espacio) */
-.gantt-bus-left-line {
-    stroke-dasharray: 2 4;
-    stroke-width: 1px;
-    opacity: 0.4;
-}
-/* ==========================================================================
-   FASE 1: MOTOR GANTT (ESTILO GOOGLE SHEETS)
+   VISTA: GANTT
+   Geometría calculada en JS (scale.js): aquí solo hay apariencia.
    ========================================================================== */
 
-.gantt-wrapper {
-    width: 100%;
-    min-width: 0;
-    height: calc(100vh - 170px);
-
-    background:
-        linear-gradient(
-            to bottom,
-            rgba(255,255,255,0.02),
-            rgba(255,255,255,0.01)
-        );
-
-    border: 1px solid rgba(255,255,255,0.08);
-
-    border-radius: 20px;
-
-    overflow: hidden;
-
-    position: relative;
+.gantt {
+    --gantt-label-width: 300px;
+    --gantt-row: 44px;
+    --gantt-header: 64px;
+    --gantt-bar-h: 26px;
+    --gantt-line: var(--hairline);
+    --gantt-weekend: rgba(148, 163, 184, 0.06);
+    --gantt-dayoff: rgba(245, 158, 11, 0.12);
+    --gantt-header-bg: var(--bg-surface);
+    --gantt-label-bg: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+    --gantt-today: #ef4444;
 
     display: flex;
     flex-direction: column;
-
-    box-shadow:
-        0 10px 30px rgba(0,0,0,0.35),
-        inset 0 1px 0 rgba(255,255,255,0.04);
-
-    backdrop-filter: blur(10px);
-}
-
-.gantt-scroll-area {
-    flex: 1;
-    overflow-x: auto;
-    overflow-y: auto;
-    position: relative;
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 0;
-    isolation: isolate;
-    scrollbar-gutter: stable both-edges;
-    scroll-behavior: smooth;
-    /* HEMOS ELIMINADO EL BACKGROUND ESTÁTICO DE AQUÍ */
-}
-
-
-/* 4. Elementos Sticky (Fijos como en Excel) */
-.gantt-corner {
-    grid-column: 1;
-    /* span 2 hace que ocupe la fila 1 (meses) y la fila 2 (días) */
-    grid-row: 1 / span 2; 
-    position: sticky;
-    top: 0;
-    left: 0;
-    z-index: 40; /* Muy alto para que nada pase por encima */
-    background: var(--bg-surface);
-    border-bottom: 2px solid var(--border-color);
-    border-right: 2px solid var(--border-color);
-}
-
-.gantt-day-header {
-    position: sticky; top: 0;
-    background: var(--bg-surface); z-index: 15;
-    display: flex; justify-content: center; align-items: center;
-    font-size: 0.75rem; color: var(--text-muted); font-weight: bold;
-    border-bottom: 1px solid var(--border-color);
-}
-.gantt-day-weekend { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
-
-.gantt-label-item {
-    position: sticky;
-    left: 0;
-
-    z-index: 30;
-
-    display: flex;
-    align-items: center;
-
-    padding: 0 18px;
-
-    background:
-        linear-gradient(
-            to right,
-            rgba(15,23,42,0.98),
-            rgba(15,23,42,0.96)
-        );
-
-    backdrop-filter: blur(12px);
-
-    border-right: 1px solid rgba(255,255,255,0.06);
-    border-bottom: 1px solid rgba(255,255,255,0.04);
-
-    font-size: 0.84rem;
-    font-weight: 600;
-
-    white-space: nowrap;
-}
-
-/* 5. Barras de Tareas y Marcadores */
-.gantt-bar-wrapper {
-    display: flex; align-items: center; padding: 5px; z-index: 5;
-}
-.gantt-bar {
-    width: 100%; height: 100%; border-radius: 6px;
-    display: flex; align-items: center; padding: 0 10px;
-    font-size: 0.75rem; font-weight: bold; color: #fff;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-    white-space: nowrap; overflow: hidden;
-}
-
-
-
-/* Color especial para el número del día de hoy en la cabecera */
-.gantt-day-today {
-    background: rgba(0, 163, 255, 0.1) !important;
-    color: var(--primary) !important;
-}
-
-/* La línea roja gigante que marca hoy */
-.gantt-today-line {
-    position: absolute;
-    top: 0; 
-    bottom: 0;
-    width: 2px;
-    background: #ef4444;
-    z-index: 20;
-    pointer-events: none;
-    box-shadow: 0 0 15px rgba(239, 68, 68, 0.8);
-}
-
-
-
-
-/* 2. Cabecera de Meses ajustada */
-.gantt-month-header {
-    position: sticky;
-    top: 0;
-    z-index: 35;
-    background: var(--bg-surface);
-    height: 40px !important; /* Forzamos la caja a 40px */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 0.8rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--primary);
-    border-bottom: 1px solid var(--border-color);
-    border-right: 1px solid rgba(255,255,255,0.05);
-    box-sizing: border-box;
-}
-/* Fila 2: Número de los Días (Actualizado para formato apilado) */
-.gantt-day-header {
-    position: sticky;
-    top: 40px;
-    z-index: 34;
-    background: var(--bg-surface);
-    height: 40px !important;
-    display: flex;
-    flex-direction: column; /* Apilamos número y nombre */
-    justify-content: center;
-    align-items: center;
-    font-size: 0.85rem; /* Número un poco más grande */
-    font-weight: 700;
-    color: var(--text-muted);
-    border-bottom: 2px solid var(--border-color);
-    border-right: 1px solid rgba(255,255,255,0.03);
-    box-sizing: border-box;
-    line-height: 1.1; /* Ajustamos espacio entre líneas */
-}
-
-/* Estilo para el nombre del día (lun, mar, etc.) */
-.gantt-day-name {
-    font-size: 0.55rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    opacity: 0.6;
-    margin-top: 2px;
-}
-
-/* Ajuste: que el color rojo del fin de semana también pinte el nombre del día */
-.gantt-day-weekend .gantt-day-name {
-    opacity: 0.8;
-    color: #ef4444;
-}
-
-
-/* ==========================================================================
-   ESTILOS DEFINITIVOS DEL GANTT
-   ========================================================================== */
-
-.gantt-svg-canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-    z-index: 12;
-}
-
-.gantt-path-base {
-    stroke-width: 2px;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    fill: none;
-    opacity: 0.4;
-    transition: opacity 0.2s;
-}
-.gantt-path-base:hover {
-    stroke-width: 3px;
-    opacity: 1;
-}
-
-.gantt-path-glow {
-    stroke-width: 1.8px;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 6 10;
-    animation: flowGlow 1.2s linear infinite;
-    fill: none;
-    filter: drop-shadow(0 0 4px currentColor);
-}
-@keyframes flowGlow {
-    to { stroke-dashoffset: -16; }
-}
-
-.gantt-arrow-head {
-    stroke: none;
-    transition: transform 0.1s;
-}
-.gantt-arrow-head:hover {
-    transform: scale(1.15);
-}
-
-.gantt-svg-canvas circle {
-    transition: r 0.2s, filter 0.2s;
-    cursor: pointer;
-}
-.gantt-svg-canvas circle:hover {
-    r: 5.5;
-    filter: drop-shadow(0 0 6px currentColor);
-}
-
-
-/* ==========================================================================
-   FASE 3.2: PILL BARS, SWIMLANES Y TOOLTIPS
-   ========================================================================== */
-
-/* 1. Cabecera separadora de Proyectos (Swimlanes) */
-.gantt-project-header {
-    position: sticky;
-    left: 0;
-    z-index: 25;
-    display: flex;
-    align-items: center;
-    padding: 0 15px;
-    font-size: 0.85rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    background: rgba(15, 23, 42, 0.8);
-    backdrop-filter: blur(5px);
-    border-top: 1px solid rgba(255,255,255,0.05);
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-    color: #fff;
-}
-.gantt-project-header::before {
-    content: '📁';
-    margin-right: 8px;
-    font-size: 1rem;
-}
-
-/* 2. Rediseño Premium de las Barras (Pill Bars) */
-
-.gantt-bar-wrapper {
-    display: flex; 
-    align-items: center; 
-    padding: 6px 4px; 
-    z-index: 5;
-    min-width: 0; /* CRÍTICO: Le da permiso a la columna para encogerse */
-    overflow: hidden;
-}
-
-.gantt-bar {
-    position: relative; 
-    height: 100%; 
-    width: 100%; 
-    min-width: 0; /* CRÍTICO: Permite que la barra sea más pequeña que su texto */
-    border-radius: 20px; 
-    display: flex; 
-    align-items: center; 
-    padding: 0 12px;
-    font-size: 0.75rem; 
-    font-weight: 700; 
-    color: #fff;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-    white-space: nowrap; /* Evita que el texto salte a la línea de abajo */
-    overflow: hidden; /* Corta el texto visualmente */
-    text-overflow: ellipsis; /* Añade "..." si el texto no cabe en el zoom de Mes */
-    transition: transform 0.2s, box-shadow 0.2s; 
-    cursor: pointer;
-    border: 1px solid rgba(255,255,255,0.15);
-}
-.gantt-bar:hover { 
-    transform: translateY(-2px); 
-    filter: brightness(1.15); 
-    box-shadow: 0 6px 15px rgba(0,0,0,0.5);
-    z-index: 10;
-}
-
-/* Barra de progreso interna */
-.gantt-bar-progress {
-    position: absolute;
-    top: 0; left: 0; bottom: 0;
-    background: rgba(255,255,255,0.25);
-    z-index: 0; /* Detrás del texto */
-    transition: width 0.5s ease;
-}
-.gantt-bar span {
-    position: relative; z-index: 1; /* Texto por encima del progreso */
-    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
-}
-
-/* 3. Tooltip Flotante (Glassmorphism) */
-.gantt-tooltip {
-    position: fixed;
-    z-index: 9999;
-    background: rgba(15, 23, 42, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    padding: 12px 16px;
-    border-radius: 12px;
-    color: #fff;
-    font-family: 'Inter', sans-serif;
-    pointer-events: none; /* Evita que estorbe al ratón */
-    opacity: 0;
-    transform: translateY(10px);
-    transition: opacity 0.2s, transform 0.2s;
-    min-width: 220px;
-}
-.gantt-tooltip.visible {
-    opacity: 1;
-    transform: translateY(0);
-}
-.gantt-tooltip h4 { margin: 0 0 5px 0; font-size: 0.9rem; color: #fff; font-weight: 800; }
-.gantt-tooltip p { margin: 2px 0; font-size: 0.75rem; color: var(--text-muted); }
-.gantt-tooltip .tt-progress { margin-top: 8px; font-weight: bold; color: var(--color-success, #10b981); }
-
-
-/* ==========================================================================
-   FASE 3.3: INTERACTIVIDAD Y DRAG & DROP GANTT
-   ========================================================================== */
-
-/* Bloquear la selección de texto accidental al arrastrar */
-.gantt-scroll-area {
-    user-select: none;
-    -webkit-user-select: none;
-}
-
-/* Zonas de arrastre en los bordes (Resize) */
-.gantt-resize-handle {
-    position: absolute;
-    top: 0; bottom: 0;
-    width: 10px; /* Área invisible para pinchar */
-    z-index: 15;
-    cursor: ew-resize; /* Cursor de flecha horizontal */
-    background: transparent;
-    transition: background 0.2s;
-}
-.gantt-resize-handle.left { left: 0; border-radius: 20px 0 0 20px; }
-.gantt-resize-handle.right { right: 0; border-radius: 0 20px 20px 0; }
-
-/* Efecto hover sobre las agarraderas */
-.gantt-resize-handle:hover { background: rgba(255,255,255,0.3); }
-
-/* Estado "Agarrando" la barra principal */
-.gantt-bar-wrapper.is-dragging {
-    z-index: 100 !important;
-    transition: none !important; /* Desactiva transición para movimiento fluido */
-}
-.gantt-bar-wrapper.is-dragging .gantt-bar {
-    transform: scale(1.02);
-    box-shadow: 0 15px 30px rgba(0,0,0,0.6);
-    opacity: 0.9;
-    cursor: grabbing !important;
-}
-
-/* Efecto Fantasma (La tarea original semitransparente) */
-.gantt-bar-ghost {
-    opacity: 0.25 !important;
-    pointer-events: none !important;
-    filter: grayscale(0.5);
-    z-index: 1;
-}
-
-/* ==========================================================================
-   TOOLBAR GANTT ESTÁTICA (Cero superposiciones)
-   ========================================================================== */
-
-.gantt-toolbar-static {
-    display: flex;
-    align-items: center;
     gap: 12px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 8px 15px;
-    box-shadow: var(--shadow-sm);
-    width: fit-content; /* Ocupa solo el ancho necesario */
+    height: 100%;
+    min-height: 0;
 }
+[data-theme="light"] .gantt { --gantt-weekend: rgba(100, 116, 139, 0.07); }
 
-/* Rediseño de botones para combinar con el entorno estático */
-.toolbar-group {
-    display: flex;
-    background: rgba(0, 0, 0, 0.15);
-    border-radius: 6px;
-    padding: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-}
+/* ---------- Barra de herramientas ---------- */
+.gantt-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.gantt-toolbar__group { display: flex; gap: 2px; background: var(--surface-sunken); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 3px; }
+.gantt-toolbar__spacer { flex: 1; }
 
 .btn-tool {
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     color: var(--text-muted);
     font-size: 0.75rem;
     font-weight: 700;
-    padding: 6px 14px;
-    border-radius: 4px;
-    cursor: pointer;
+    letter-spacing: 0.3px;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
     transition: all 0.2s;
 }
+.gantt-toolbar > .btn-tool { background: var(--bg-surface); border-color: var(--border-color); }
+.btn-tool:hover { color: var(--text-main); background: var(--surface-hover); }
+.btn-tool.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+.btn-critical { color: #f87171; }
+.gantt-toolbar > .btn-critical.active { background: var(--color-danger); color: #fff; border-color: var(--color-danger); box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35); }
 
-.btn-tool:hover { 
-    color: var(--text-main); 
-    background: rgba(255, 255, 255, 0.05);
-}
+.gantt-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; padding: 5px 10px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-muted); border: 1px solid var(--border-color); }
+.gantt-chip--danger { background: rgba(239, 68, 68, 0.12); color: var(--color-danger); border-color: rgba(239, 68, 68, 0.35); }
+button.gantt-chip--danger:hover { background: var(--color-danger); color: #fff; }
 
-.btn-tool.active {
-    background: rgba(0, 163, 255, 0.1);
-    color: var(--primary);
-    border: 1px solid rgba(0, 163, 255, 0.2);
-}
+.gantt-legend { display: flex; gap: 14px; font-size: 0.7rem; color: var(--text-muted); }
+.gantt-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.gantt-legend__swatch { display: inline-block; width: 16px; height: 8px; border-radius: 4px; }
+.gantt-legend__swatch--critical { background: var(--color-danger); box-shadow: 0 0 6px rgba(239, 68, 68, 0.6); }
+.gantt-legend__swatch--baseline { height: 4px; background: color-mix(in srgb, var(--text-muted) 55%, transparent); }
+.gantt-legend__swatch--milestone { width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--primary); }
+.gantt-legend__swatch--today { width: 2px; height: 14px; background: var(--gantt-today); }
 
-.tool-divider { 
-    width: 1px; 
-    height: 18px; 
-    background: var(--border-color); 
-    margin: 0 5px; 
-}
+.gantt-hint { font-size: 0.72rem; color: var(--text-muted); text-align: center; }
 
-/* Botón Especial: Ruta Crítica */
-.btn-critical {
-    color: #f87171;
-    border: 1px solid transparent;
-}
-.btn-critical:hover {
-    background: rgba(248, 113, 113, 0.1);
-}
-.btn-critical.active {
-    background: #ef4444;
-    color: #fff;
-    box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
-}
-
-/* ==========================================================================
-   MOTOR GANTT: GRID, ZOOM Y RUTA CRÍTICA (CORREGIDO)
-   ========================================================================== */
-
-.gantt-timeline {
-    display: grid;
-    grid-template-columns: 320px repeat(var(--total-days), var(--col-width, 60px)) !important;
-    grid-template-rows: 40px 40px !important;
-    grid-auto-rows: 56px;
-    width: max-content;
+/* ---------- Marco y scroll ---------- */
+.gantt-frame {
     position: relative;
-
-    /* NUEVO: Cuadrícula de fondo dinámica y alineada */
-    background-image:
-        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
-    
-    /* El ancho de la celda respeta el Zoom, el alto es fijo de 56px */
-    background-size: var(--col-width, 60px) 56px;
-    
-    /* Inicia exactamente después del panel izquierdo (320px) y debajo de las cabeceras (80px) */
-    background-position: 320px 80px;
-
-    /* Animación fluida para las columnas y para la cuadrícula al mismo tiempo */
-    transition: 
-        grid-template-columns 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-        background-size 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    flex: 1;
+    min-height: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
 }
+.gantt-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
+.gantt-scroll:focus { outline: none; }
+.gantt-canvas { position: relative; min-height: 100%; display: flex; flex-direction: column; }
 
-/* Escalas dinámicas para que los textos de días y números NUNCA desaparezcan */
-.gantt-timeline.zoom-dia .gantt-day-header { font-size: 0.85rem; }
-.gantt-timeline.zoom-semana .gantt-day-header { font-size: 0.75rem; transform: scale(0.9); }
-.gantt-timeline.zoom-mes .gantt-day-header { font-size: 0.70rem; transform: scale(0.75); }
-.gantt-timeline.zoom-mes .gantt-day-name { font-size: 0.55rem; }
-
-/* EFECTO RUTA CRÍTICA: Apaga las tareas irrelevantes y enciende las críticas */
-.critical-path-mode .gantt-bar-wrapper:not(.is-critical) {
-    opacity: 0.25 !important;
-    filter: grayscale(1);
-}
-.critical-path-mode .gantt-bar-wrapper.is-critical .gantt-bar {
-    box-shadow: 0 0 20px 5px rgba(239, 68, 68, 0.5) !important;
-    border: 1px solid #ef4444 !important;
-}
-.critical-path-mode .gantt-path-glow { 
-    stroke: #ef4444 !important; 
-    filter: drop-shadow(0 0 6px #ef4444) !important; 
-}
-
-
-/* ==========================================================================
-   SPRINT 1.1: GANTT NODES & SMART ROUTING (Kinematics)
-   ========================================================================== */
-
-/* Nodos de anclaje (Invisibles por defecto, aparecen al hacer hover) */
-.gantt-node-port {
-    fill: var(--bg-surface);
-    stroke: var(--primary);
-    stroke-width: 2px;
-    r: 5;
-    cursor: crosshair;
-    opacity: 0;
-    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); /* Física de resorte */
-
-    /* 👇 LA SOLUCIÓN: Hacemos que el nodo atrape el clic aunque el SVG sea un fantasma */
-    pointer-events: all !important;
-}
-
-/* Al pasar el ratón por la tarea, revelamos sus nodos */
-.gantt-bar-wrapper:hover ~ .gantt-svg-canvas .gantt-node-port[data-task],
-.gantt-node-port:hover {
-    opacity: 1;
-}
-
-/* Efecto de brillo al tocar un nodo */
-.gantt-node-port:hover {
-    fill: var(--primary);
-    filter: drop-shadow(0 0 8px var(--primary));
-    r: 7;
-}
-
-/* Línea elástica animada cuando estás dibujando */
-.gantt-path-drawing {
-    stroke: var(--primary);
-    stroke-width: 2.5px;
-    stroke-dasharray: 6 6;
-    fill: none;
-    pointer-events: none;
-    filter: drop-shadow(0 0 5px var(--primary));
-    animation: energyFlow 0.6s linear infinite;
-}
-
-@keyframes energyFlow {
-    to { stroke-dashoffset: -12; }
-}
-
-/* ==========================================================================
-   SPRINT 1.3: GANTT KINEMATICS (Zoom & Pulso Hoy)
-   ========================================================================== */
-
-/* 1. Transición de Zoom con física de resorte (Acordeón) */
-.gantt-timeline {
-    transition: 
-        grid-template-columns 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
-        background-size 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-}
-
-/* Las barras de tareas también deben deslizarse suavemente si cambian de fecha */
-.gantt-bar-wrapper {
-    transition: 
-        grid-column 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
-        transform 0.2s, box-shadow 0.2s;
-}
-
-/* 2. Animación del Pulso de Radar para el botón "Hoy" */
-@keyframes radarPulse {
-    0% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8);
-        background: rgba(239, 68, 68, 1);
-    }
-    70% {
-        box-shadow: 0 0 0 25px rgba(239, 68, 68, 0);
-        background: rgba(239, 68, 68, 0.5);
-    }
-    100% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-        background: #ef4444; /* Vuelve a su color original */
-    }
-}
-
-/* ==========================================================================
-   FIXES: LÍNEA DE HOY Y FANTASMAS
-   ========================================================================== */
-
-/* La línea roja gigante que marca hoy */
-.gantt-today-line {
-    position: absolute;
-    top: 0; 
-    bottom: 0;
-    width: 2px;
-    background: #ef4444;
-    z-index: 20;
-    pointer-events: none;
-    box-shadow: 0 0 15px rgba(239, 68, 68, 0.8);
-}
-
-/* El pulso expansivo */
-.gantt-today-line.gantt-pulse-active::after {
-    content: '';
-    position: absolute;
-    top: 0; left: -15px; right: -15px; bottom: 0;
-    background: rgba(239, 68, 68, 0.5);
-    animation: radarPulse 1.2s ease-out 2;
-}
-
-@keyframes radarPulse {
-    0% { transform: scaleX(0); opacity: 1; }
-    100% { transform: scaleX(1); opacity: 0; }
-}
-
-/* La sombra de la planificación (Baseline) */
-.gantt-baseline-bar {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    height: 8px; /* Bien delgada */
-    background: rgba(255, 255, 255, 0.08); /* Gris sutil */
-    border: 1px dashed rgba(255, 255, 255, 0.3);
-    border-radius: 4px;
-    z-index: 1;
-    pointer-events: none;
-}
-.is-delayed .gantt-baseline-bar {
-    background: rgba(239, 68, 68, 0.1);
-    border-color: rgba(239, 68, 68, 0.4);
-}
-
-/* Ajustes para la vista Gantt Global */
-[data-theme="light"] .gantt-timeline {
-    background-image:
-        linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px);
-}
-[data-theme="light"] .gantt-label-item {
-    background: linear-gradient(to right, rgba(255,255,255,0.98), rgba(255,255,255,0.95));
+/* ---------- Cabecera ---------- */
+.gantt-header { position: sticky; top: 0; z-index: 30; display: flex; flex-shrink: 0; height: var(--gantt-header); }
+.gantt-corner {
+    position: sticky; left: 0; z-index: 31;
+    width: var(--gantt-label-width); flex-shrink: 0;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+    padding: 0 16px 12px;
+    background: var(--gantt-header-bg);
     border-right: 1px solid var(--border-color);
     border-bottom: 1px solid var(--border-color);
 }
-[data-theme="light"] .gantt-project-header {
-    background: rgba(241, 245, 249, 0.95);
+.gantt-corner__title { font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); }
+.gantt-corner__meta { font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); }
+
+.gantt-scale { position: relative; flex-shrink: 0; background: var(--gantt-header-bg); border-bottom: 1px solid var(--border-color); }
+.gantt-month {
+    position: absolute; top: 0; height: 28px;
+    display: flex; align-items: center;
+    border-left: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--gantt-line);
+    clip-path: inset(0); /* el nombre no invade el mes siguiente (sin crear un contenedor de scroll que rompa el sticky) */
+}
+/* El nombre del mes se queda pegado a la izquierda mientras el mes es visible */
+.gantt-month span {
+    position: sticky; left: calc(var(--gantt-label-width) + 10px);
+    padding: 0 10px;
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--primary); white-space: nowrap;
+}
+
+.gantt-day, .gantt-week {
+    position: absolute; top: 28px; height: 36px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.1;
+    color: var(--text-muted);
+    border-left: 1px solid var(--gantt-line);
+}
+.gantt-day b { font-size: 0.8rem; font-weight: 700; padding: 1px 4px; border-radius: 6px; }
+.gantt-day small { font-size: 0.55rem; font-weight: 600; text-transform: uppercase; opacity: 0.75; }
+.zoom-semana .gantt-day b { font-size: 0.66rem; padding: 1px 2px; }
+.gantt-day.is-weekend { color: color-mix(in srgb, var(--color-danger) 75%, var(--text-muted)); background: var(--gantt-weekend); }
+.gantt-day.is-dayoff { color: var(--color-warning); background: var(--gantt-dayoff); }
+.gantt-day.is-today b { background: var(--gantt-today); color: #fff; box-shadow: 0 0 10px rgba(239, 68, 68, 0.6); }
+.gantt-week { align-items: flex-start; padding-left: 6px; }
+.gantt-week b { font-size: 0.68rem; font-weight: 800; }
+.gantt-week small { font-size: 0.6rem; opacity: 0.7; }
+.gantt-week.is-today { color: var(--gantt-today); }
+.gantt-today-mark { position: absolute; top: 28px; bottom: 0; width: 2px; margin-left: -1px; background: var(--gantt-today); }
+
+/* ---------- Cuerpo ---------- */
+.gantt-body { position: relative; display: flex; flex: 1; }
+
+.gantt-labels {
+    position: sticky; left: 0; z-index: 20;
+    width: var(--gantt-label-width); flex-shrink: 0;
+    background: var(--gantt-label-bg);
+    backdrop-filter: blur(12px);
+    border-right: 1px solid var(--border-color);
+    transition: box-shadow 0.2s;
+}
+.gantt.is-scrolled-x .gantt-labels,
+.gantt.is-scrolled-x .gantt-corner { box-shadow: 6px 0 14px -6px rgba(0, 0, 0, 0.35); }
+
+.gantt-label {
+    position: absolute; left: 0; right: 0;
+    height: var(--gantt-row);
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px 0 30px;
+    border-bottom: 1px solid var(--gantt-line);
+    font-size: 0.84rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.gantt-label.is-hover { background: var(--surface-hover); }
+.gantt-label__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt-label__dur { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.gantt-label__flag { color: var(--color-danger); font-size: 0.8rem; }
+.gantt-label__meta { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-transform: none; letter-spacing: 0; }
+.gantt-label.is-completed .gantt-label__title { color: var(--text-muted); text-decoration: line-through; }
+
+.gantt-label--group {
+    padding-left: 8px;
+    font-size: 0.76rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+    color: var(--bar-color);
+    background: color-mix(in srgb, var(--bar-color) 7%, transparent);
+    box-shadow: inset 3px 0 0 var(--bar-color);
+}
+.gantt-label--group.is-hover { background: color-mix(in srgb, var(--bar-color) 12%, transparent); }
+.gantt-collapse { width: 22px; height: 22px; flex-shrink: 0; border: none; border-radius: var(--radius-sm); background: none; color: inherit; font-size: 0.8rem; transition: transform 0.2s, background 0.2s; }
+.gantt-collapse:hover { background: var(--surface-hover); }
+.gantt-collapse[aria-expanded="false"] { transform: rotate(-90deg); }
+
+.gantt-status { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--text-muted); }
+.gantt-status--progress { background: var(--color-warning); box-shadow: 0 0 6px rgba(245, 158, 11, 0.6); }
+.gantt-status--completed { background: var(--color-success); }
+
+/* Rejilla: líneas de filas y de días con gradientes (sin miles de nodos) */
+.gantt-grid {
+    position: relative;
+    flex-shrink: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    background-image:
+        linear-gradient(to bottom, transparent calc(var(--gantt-row) - 1px), var(--gantt-line) 0),
+        linear-gradient(to right, transparent calc(var(--col-width) - 1px), var(--gantt-line) 0);
+    background-size: 100% var(--gantt-row), var(--col-width) 100%;
+}
+.zoom-mes .gantt-grid { background-image: linear-gradient(to bottom, transparent calc(var(--gantt-row) - 1px), var(--gantt-line) 0); background-size: 100% var(--gantt-row); }
+
+.gantt-offday { position: absolute; top: 0; bottom: 0; background: var(--gantt-weekend); pointer-events: none; }
+.gantt-offday.is-dayoff { background: repeating-linear-gradient(45deg, var(--gantt-dayoff) 0 6px, transparent 6px 12px); }
+.gantt-month-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-color); pointer-events: none; }
+.gantt-week-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--gantt-line); pointer-events: none; }
+.gantt-group-band { position: absolute; left: 0; right: 0; height: var(--gantt-row); background: color-mix(in srgb, var(--bar-color) 5%, transparent); pointer-events: none; }
+.gantt-hover-band { position: absolute; left: 0; right: 0; top: 0; height: var(--gantt-row); background: var(--surface-hover); pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+.gantt-hover-band.is-visible { opacity: 1; }
+
+/* ---------- Línea de hoy ---------- */
+.gantt-today { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--gantt-today); box-shadow: 0 0 12px rgba(239, 68, 68, 0.6); z-index: 4; pointer-events: none; opacity: 0.85; }
+.gantt-today::before { content: ''; position: absolute; top: -1px; left: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--gantt-today); transform: translateX(-50%); }
+.gantt-today.is-pulse::after { content: ''; position: absolute; inset: 0 -16px; background: rgba(239, 68, 68, 0.45); animation: todayPulse 1.2s ease-out 2; }
+@keyframes todayPulse { 0% { transform: scaleX(0); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+/* ---------- Dependencias (SVG) ---------- */
+.gantt-links { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; z-index: 2; }
+.gantt-link { --link-color: var(--primary); }
+.gantt-link__line { fill: none; stroke: var(--link-color); stroke-width: 1.6; opacity: 0.6; transition: opacity 0.2s, stroke-width 0.2s; }
+.gantt-link__arrow { fill: var(--link-color); opacity: 0.8; }
+.gantt-link__hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.gantt-link.is-hover .gantt-link__line { opacity: 1; stroke-width: 2.6; stroke-dasharray: 7 5; animation: linkFlow 0.7s linear infinite; filter: drop-shadow(0 0 4px var(--link-color)); }
+.gantt-link.is-hover .gantt-link__arrow { opacity: 1; }
+.gantt-link.is-conflict .gantt-link__line { stroke: var(--color-danger); stroke-dasharray: 4 4; opacity: 0.9; }
+.gantt-link.is-conflict .gantt-link__arrow { fill: var(--color-danger); }
+.gantt-link-draft { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-dasharray: 6 6; animation: linkFlow 0.6s linear infinite; filter: drop-shadow(0 0 5px var(--primary)); }
+@keyframes linkFlow { to { stroke-dashoffset: -12; } }
+
+/* ---------- Línea base y resumen de proyecto ---------- */
+.gantt-baseline { position: absolute; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text-muted) 45%, transparent); z-index: 2; pointer-events: none; }
+.gantt-baseline.is-late { background: color-mix(in srgb, var(--color-danger) 65%, transparent); }
+
+.gantt-summary { position: absolute; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--bar-color) 30%, transparent); z-index: 3; }
+.gantt-summary::before, .gantt-summary::after { content: ''; position: absolute; top: 4px; border: 5px solid transparent; border-top-color: var(--bar-color); }
+.gantt-summary::before { left: -1px; border-left-color: var(--bar-color); }
+.gantt-summary::after { right: -1px; border-right-color: var(--bar-color); }
+.gantt-summary__fill { width: var(--progress); height: 100%; border-radius: inherit; background: var(--bar-color); }
+
+/* ---------- Barras ---------- */
+.gantt-bar {
+    position: absolute;
+    height: var(--gantt-bar-h);
+    display: flex; align-items: center;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 60%), var(--bar-color);
+    color: #fff;
+    font-size: 0.74rem; font-weight: 700;
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--bar-color) 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    cursor: grab;
+    touch-action: none;
+    z-index: 3;
+    outline-offset: 3px;
+    transition: left 0.12s var(--ease-out), width 0.12s var(--ease-out), box-shadow 0.2s, filter 0.2s, opacity 0.2s;
+}
+.gantt-bar:hover, .gantt-bar.is-related { filter: brightness(1.08); box-shadow: 0 6px 16px color-mix(in srgb, var(--bar-color) 45%, transparent), 0 0 0 2px color-mix(in srgb, var(--bar-color) 55%, transparent); z-index: 6; }
+.gantt-bar:focus-visible { outline: 2px solid var(--text-main); }
+.gantt-bar__progress { position: absolute; inset: 0 auto 0 0; width: var(--progress); background: rgba(255, 255, 255, 0.22); border-radius: inherit; pointer-events: none; }
+.gantt-bar__label { position: relative; z-index: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); pointer-events: none; }
+.gantt-bar__outside { position: absolute; transform: translateY(-50%); font-size: 0.74rem; font-weight: 600; color: var(--text-main); white-space: nowrap; pointer-events: none; z-index: 3; }
+
+.gantt-bar.is-completed {
+    background: repeating-linear-gradient(-45deg,
+        color-mix(in srgb, var(--bar-color) 55%, var(--bg-surface)) 0 8px,
+        color-mix(in srgb, var(--bar-color) 42%, var(--bg-surface)) 8px 16px);
+    box-shadow: none;
+}
+.gantt-bar.is-overdue { box-shadow: 0 0 0 2px var(--color-danger), 0 4px 12px rgba(239, 68, 68, 0.35); }
+.gantt-bar.is-conflict::after {
+    content: '!';
+    position: absolute; top: -8px; left: -8px;
+    width: 16px; height: 16px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--color-danger); color: #fff;
+    font-size: 0.65rem; font-weight: 900;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    z-index: 2;
+}
+
+/* Hito (solo fecha de vencimiento): rombo */
+.gantt-bar.is-milestone { padding: 0; background: none; box-shadow: none; }
+.gantt-bar.is-milestone::before {
+    content: ''; position: absolute; inset: 2px;
+    background: var(--bar-color);
+    border-radius: 3px;
+    transform: rotate(45deg);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--bar-color) 60%, transparent);
+}
+
+/* Agarraderas para cambiar la duración */
+.gantt-handle { position: absolute; top: 0; bottom: 0; width: 10px; cursor: ew-resize; z-index: 2; }
+.gantt-handle--start { left: -3px; }
+.gantt-handle--end { right: -3px; }
+.gantt-handle::before { content: ''; position: absolute; top: 50%; left: 50%; width: 3px; height: 12px; border-radius: 2px; background: rgba(255, 255, 255, 0.85); transform: translate(-50%, -50%); opacity: 0; transition: opacity 0.15s; }
+.gantt-bar:hover .gantt-handle::before { opacity: 1; }
+
+/* Punto para crear dependencias */
+.gantt-port {
+    position: absolute; top: 50%; right: -14px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--bg-surface);
+    border: 2px solid var(--bar-color);
+    transform: translateY(-50%) scale(0.5);
+    opacity: 0;
+    cursor: crosshair;
+    z-index: 4;
+    transition: opacity 0.15s, transform 0.2s var(--ease-spring), background 0.15s;
+}
+.gantt-bar:hover .gantt-port,
+.gantt-bar:focus-visible .gantt-port,
+.gantt-bar.is-link-source .gantt-port { opacity: 1; transform: translateY(-50%) scale(1); }
+.gantt-port:hover { background: var(--bar-color); box-shadow: 0 0 8px var(--bar-color); }
+
+/* Estados de arrastre */
+html.is-gantt-dragging { user-select: none; -webkit-user-select: none; }
+.gantt.is-dragging, .gantt.is-dragging * { cursor: grabbing !important; } /* !important: el cursor debe ganar a los de cada hijo durante el gesto */
+.gantt.is-linking .gantt-bar { cursor: crosshair; }
+.gantt-bar.is-dragging { z-index: 10; transition: left 0.08s, width 0.08s; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45), 0 0 0 2px var(--text-main); }
+.gantt.is-dragging .gantt-bar:not(.is-dragging) { opacity: 0.75; }
+.gantt-bar.is-link-valid { box-shadow: 0 0 0 3px var(--color-success), 0 0 16px rgba(16, 185, 129, 0.5); }
+.gantt-bar.is-link-invalid { box-shadow: 0 0 0 3px var(--color-danger); opacity: 0.6; }
+.gantt-bar.is-flash { animation: barFlash 1.1s ease-out; }
+@keyframes barFlash {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bar-color) 90%, transparent); }
+    100% { box-shadow: 0 0 0 14px transparent; }
+}
+.gantt-bar.is-narrow { padding: 0; }
+
+/* ---------- Modo ruta crítica ---------- */
+.gantt.is-critical-mode .gantt-bar:not(.is-critical) { opacity: 0.28; filter: grayscale(0.8); }
+.gantt.is-critical-mode .gantt-bar.is-critical { box-shadow: 0 0 0 2px var(--color-danger), 0 0 18px rgba(239, 68, 68, 0.55); }
+.gantt.is-critical-mode .gantt-link:not(.is-critical) { opacity: 0.15; }
+.gantt.is-critical-mode .gantt-link.is-critical .gantt-link__line { stroke: var(--color-danger); opacity: 1; stroke-width: 2.4; stroke-dasharray: 7 5; animation: linkFlow 0.8s linear infinite; }
+.gantt.is-critical-mode .gantt-link.is-critical .gantt-link__arrow { fill: var(--color-danger); opacity: 1; }
+.gantt.is-critical-mode .gantt-bar__outside { opacity: 0.5; }
+
+/* ---------- Tooltip ---------- */
+.gantt-tooltip {
+    position: fixed; z-index: 9999;
+    min-width: 230px; max-width: 320px;
+    padding: 12px 14px;
+    border-radius: var(--radius-lg);
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-md);
     color: var(--text-main);
-    border-top: 1px solid var(--border-color);
-    border-bottom: 1px solid var(--border-color);
+    font-size: 0.78rem;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.15s, transform 0.15s;
+}
+.gantt-tooltip.is-visible { opacity: 1; transform: none; }
+.gtt__head { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; margin-bottom: 2px; }
+.gtt__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bar-color); flex-shrink: 0; }
+.gtt__meta { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); margin-bottom: 8px; }
+.gtt__grid { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; }
+.gtt__grid dt { color: var(--text-muted); }
+.gtt__grid dd { font-weight: 600; }
+.gtt__grid .is-danger { color: var(--color-danger); }
+.gtt__warn { margin-top: 8px; padding: 6px 8px; border-radius: var(--radius-sm); background: rgba(239, 68, 68, 0.12); color: var(--color-danger); font-weight: 700; }
+.gtt__hint { margin-top: 8px; font-size: 0.68rem; color: var(--text-muted); }
+.gtt__drag { font-weight: 700; margin-top: 2px; }
+.gtt__muted { color: var(--text-muted); font-weight: 500; }
+.gtt__delta { margin-top: 4px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); }
+.gtt__delta.is-later { color: var(--color-warning); }
+.gtt__delta.is-earlier { color: var(--color-success); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+    .gantt { --gantt-label-width: 220px; }
+    .gantt-legend { display: none; }
+}
+@media (max-width: 760px) {
+    .gantt { --gantt-label-width: 150px; height: 75vh; }
+    .gantt-label { padding-left: 14px; }
+    .gantt-label__dur, .gantt-label__meta, .gantt-hint { display: none; }
 }

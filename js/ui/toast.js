@@ -16,7 +16,12 @@ function region() {
     return el;
 }
 
-export function notify(message, { type = 'info', timeout = 4000 } = {}) {
+/**
+ * @param {string} message
+ * @param {{type?: 'info'|'success'|'warning'|'error', timeout?: number, action?: {label: string, onClick: Function}}} options
+ *   action: botón opcional dentro del aviso (p. ej. "Deshacer").
+ */
+export function notify(message, { type = 'info', timeout = 4000, action = null } = {}) {
     const toast = document.createElement('div');
     toast.className = `toast toast--${type}`;
     toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
@@ -35,13 +40,23 @@ export function notify(message, { type = 'info', timeout = 4000 } = {}) {
     close.setAttribute('aria-label', 'Cerrar aviso');
     close.textContent = '✖';
 
-    toast.append(icon, text, close);
-    region().append(toast);
-
+    toast.append(icon, text);
     const dismiss = () => {
         toast.classList.add('is-leaving');
         setTimeout(() => toast.remove(), 250);
     };
+
+    if (action) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'toast__action';
+        btn.textContent = action.label;
+        btn.addEventListener('click', () => { dismiss(); action.onClick(); }, { once: true });
+        toast.append(btn);
+    }
+
+    toast.append(close);
+    region().append(toast);
     close.addEventListener('click', dismiss);
     if (timeout > 0) setTimeout(dismiss, timeout);
     return dismiss;
